@@ -34,6 +34,13 @@ jobs:
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$version" installer\PowerMeter.iss
           if ($LASTEXITCODE -ne 0) { exit 1 }
       - name: Publish release
-        run: gh release create "$env:GITHUB_REF_NAME" dist/PowerMeter-Setup.exe dist/PowerMeter.zip --title "Power Meter $env:GITHUB_REF_NAME" --generate-notes
+        shell: pwsh
+        run: |
+          gh release view $env:GITHUB_REF_NAME *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $env:GITHUB_REF_NAME --title "Power Meter $env:GITHUB_REF_NAME" --generate-notes
+          }
+          gh release upload $env:GITHUB_REF_NAME dist/PowerMeter-Setup.exe dist/PowerMeter.zip --clobber
+          exit $LASTEXITCODE
         env:
           GH_TOKEN: ${{ github.token }}
