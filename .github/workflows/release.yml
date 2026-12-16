@@ -1,4 +1,4 @@
-name: release
+name: Release
 
 on:
   push:
@@ -8,24 +8,20 @@ permissions:
   contents: write
 
 jobs:
-  build:
+  windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-dotnet@v4
         with:
-          python-version: "3.12"
-      - name: Tests
+          dotnet-version: 8.0.x
+      - name: Test
+        run: dotnet test tests/PowerMeter.Core.Tests -c Release
+      - name: Publish single-file executable
+        shell: pwsh
         run: |
-          python tests/test_calibration.py
-          python tests/test_saver.py
-          python tests/test_all.py
-        env:
-          PYTHONUTF8: "1"
-      - name: Bundle Python
-        run: python tools/build_release.py
-        env:
-          PYTHONUTF8: "1"
+          $version = "${env:GITHUB_REF_NAME}".TrimStart("v")
+          dotnet publish src/PowerMeter.App -c Release -o publish -p:Version=$version
       - name: Build installer
         shell: pwsh
         run: |
@@ -33,6 +29,12 @@ jobs:
           $version = "${env:GITHUB_REF_NAME}".TrimStart("v")
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$version" installer\PowerMeter.iss
           if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Checksums
+        shell: pwsh
+        run: |
+          Copy-Item publish\PowerMeter.exe dist\PowerMeter-portable.exe
+          Get-FileHash dist\PowerMeter-Setup.exe, dist\PowerMeter-portable.exe -Algorithm SHA256 |
+            ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Set-Content dist\SHA256SUMS.txt
       - name: Publish release
         shell: pwsh
         run: |
@@ -40,7 +42,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) {
             gh release create $env:GITHUB_REF_NAME --title "Power Meter $env:GITHUB_REF_NAME" --generate-notes
           }
-          gh release upload $env:GITHUB_REF_NAME dist/PowerMeter-Setup.exe dist/PowerMeter.zip --clobber
+          gh release upload $env:GITHUB_REF_NAME dist/PowerMeter-Setup.exe dist/PowerMeter-portable.exe dist/SHA256SUMS.txt --clobber
           exit $LASTEXITCODE
         env:
           GH_TOKEN: ${{ github.token }}

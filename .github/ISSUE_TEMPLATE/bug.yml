@@ -1,0 +1,19 @@
+name: Bug report
+description: Something does not work or a reading looks wrong
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: input
+    id: machine
+    attributes:
+      label: Laptop and Windows version
+  - type: textarea
+    id: report
+    attributes:
+      label: Sensors report
+      description: Right-click the tray icon, choose the sensors report item, and paste the file from your desktop here.

@@ -1,14 +1,9 @@
-# بياناتك الشخصية وإعداداتك (ما بتنرفع أبداً)
-data/
-config.json
-
-# بايثون المدمج (بينحط بملف التنزيل بس، مش بالمستودع)
-runtime/
+bin/
+obj/
+publish/
 dist/
-
-# ملفات مؤقتة
-__pycache__/
-*.pyc
-*.tmp
-*.bad
-*.zip
+.vs/
+*.user
+*.log
+node_modules/
+TestResults/

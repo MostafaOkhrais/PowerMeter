@@ -1,0 +1,16 @@
+# Changelog
+
+## 2.0.0
+
+Rewrite in C# on .NET 8.
+
+- Battery discharge is used as the measurement when unplugged, and the rest of the machine's draw is learned from it.
+- Storage rebuilt: per-minute totals kept indefinitely, raw samples for three days, sessions written continuously and recovered after a crash.
+- Per-program energy from process CPU time and GPU engine utilisation.
+- New interface with an error band on every reading.
+- Desktop widget, tray menu, budgets and quiet hours.
+- Single-file executable and installer; no Python or extra files.
+
+## 1.x
+
+Python and PowerShell version, kept on the `main` branch.

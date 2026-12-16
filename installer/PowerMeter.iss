@@ -1,59 +1,40 @@
-﻿#ifndef AppVersion
-  #define AppVersion "1.2.0"
+#ifndef AppVersion
+  #define AppVersion "2.0.0"
 #endif
 
 [Setup]
-AppId={{7E2A4C1B-9D3F-4B6A-A1C5-3F8E2D9B6C47}
+AppId={{B7E1B0C4-3C0B-4F52-9A58-6A3B2D5C7E11}
 AppName=Power Meter
 AppVersion={#AppVersion}
-AppPublisher=Mostafa
+AppPublisher=Mostafa Okhrais
 AppPublisherURL=https://github.com/MostafaOkhrais/PowerMeter
-DefaultDirName={localappdata}\Programs\PowerMeter
-DisableDirPage=yes
+DefaultDirName={autopf}\PowerMeter
+DefaultGroupName=Power Meter
 DisableProgramGroupPage=yes
-PrivilegesRequired=lowest
+PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\dist
 OutputBaseFilename=PowerMeter-Setup
+SetupIconFile=..\src\PowerMeter.App\app.ico
+UninstallDisplayIcon={app}\PowerMeter.exe
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
-LicenseFile=..\LICENSE
-
-[Languages]
-#if FileExists(CompilerPath + "Languages\Arabic.isl")
-Name: "ar"; MessagesFile: "compiler:Languages\Arabic.isl"
-#endif
-Name: "en"; MessagesFile: "compiler:Default.isl"
+AppMutex=Local\PowerMeter.App
 
 [Tasks]
-Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"
-Name: "startup"; Description: "تشغيل العداد مع ويندوز"
+Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
 
 [Files]
-Source: "..\dist\PowerMeter\*"; DestDir: "{app}"; Excludes: "INSTALL.bat,START-HERE.html"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\publish\PowerMeter.exe"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{userprograms}\Power Meter"; Filename: "{sys}\wscript.exe"; Parameters: """{app}\run-hidden.vbs"""; WorkingDir: "{app}"
-Name: "{userdesktop}\Power Meter"; Filename: "{sys}\wscript.exe"; Parameters: """{app}\run-hidden.vbs"""; WorkingDir: "{app}"; Tasks: desktopicon
-Name: "{userstartup}\Power Meter"; Filename: "{sys}\wscript.exe"; Parameters: """{app}\run-hidden.vbs"""; WorkingDir: "{app}"; Tasks: startup
+Name: "{autoprograms}\Power Meter"; Filename: "{app}\PowerMeter.exe"
+Name: "{autodesktop}\Power Meter"; Filename: "{app}\PowerMeter.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{sys}\wscript.exe"; Parameters: """{app}\run-hidden.vbs"""; WorkingDir: "{app}"; Flags: nowait postinstall; Description: "تشغيل Power Meter"
-Filename: "http://127.0.0.1:8765"; Flags: shellexec nowait postinstall; Description: "فتح اللوحة"
+Filename: "{app}\PowerMeter.exe"; Description: "Start Power Meter"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
-Filename: "{cmd}"; Parameters: "/c ""{app}\STOP.bat"""; Flags: runhidden; RunOnceId: "StopMeter"
-
-[Code]
-function PrepareToInstall(var NeedsRestart: Boolean): String;
-var
-  Code: Integer;
-begin
-  if FileExists(ExpandConstant('{app}\STOP.bat')) then
-  begin
-    Exec(ExpandConstant('{cmd}'), '/c ""' + ExpandConstant('{app}\STOP.bat') + '""', '', SW_HIDE, ewWaitUntilTerminated, Code);
-    Sleep(4000);
-  end;
-  Result := '';
-end;
+Filename: "schtasks.exe"; Parameters: "/Delete /TN PowerMeter /F"; Flags: runhidden; RunOnceId: "RemoveAutostart"
