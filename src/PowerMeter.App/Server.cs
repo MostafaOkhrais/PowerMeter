@@ -118,6 +118,7 @@ public sealed class Server : IDisposable
             case "/api/apps": Json(c, Apps(q["range"] ?? "day")); return;
             case "/api/buckets": Json(c, Buckets(q["size"] == "hour" ? 60 : 1440, Math.Clamp(Int(q["count"], 30), 1, 400))); return;
             case "/api/sessions": Json(c, _engine.Database.Sessions(200).Select(SessionJson)); return;
+            case "/api/alerts": Json(c, _engine.AlertHistory()); return;
             case "/api/report": Reply(c, 200, "text/plain; charset=utf-8", _engine.Diagnostics()); return;
         }
 
@@ -130,16 +131,15 @@ public sealed class Server : IDisposable
         {
             case "/api/session":
             {
-                long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
                 if ((string?)body["action"] == "start")
                 {
                     if (_engine.Database.ActiveSessionId is null)
                     {
                         string name = ((string?)body["name"])?.Trim() ?? "";
-                        _engine.Database.StartSession(name.Length > 0 ? name[..Math.Min(60, name.Length)] : "جلسة " + DateTime.Now.ToString("HH:mm"), now);
+                        _engine.StartSession(name.Length > 0 ? name[..Math.Min(60, name.Length)] : "جلسة " + DateTime.Now.ToString("HH:mm"));
                     }
                 }
-                else _engine.Database.StopSession(now);
+                else _engine.StopSession();
                 Json(c, new { ok = true });
                 return;
             }

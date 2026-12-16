@@ -22,3 +22,5 @@ public sealed record SessionInfo(long Id, string Name, long StartMs, long? EndMs
 }
 
 public sealed record AppUsage(string App, double Wh, double ForegroundSeconds);
+
+public sealed record AppHour(long HourMs, string App, double Wh, double ForegroundSeconds);

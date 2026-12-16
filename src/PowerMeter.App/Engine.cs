@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using PowerMeter.Core;
+using PowerMeter.Core.Insights;
 using PowerMeter.Core.Measurement;
 using PowerMeter.Core.Storage;
 using PowerMeter.Sensors;
@@ -14,6 +15,10 @@ public sealed record Snapshot(long TsMs, PowerReading Reading, double CpuW, doub
                               double TodayWh, double MonthWh);
 
 public readonly record struct LivePoint(long T, double W, double E);
+
+public sealed record AlertRecord(long TsMs, string Kind, string Title, string Text, string? Why);
+
+internal sealed record WindowTick(long TsMs, double Seconds, double Wh, IReadOnlyDictionary<string, double> AppWh, string? Foreground);
 
 /// <summary>Samples the sensors every two seconds, records the result and publishes the latest snapshot.</summary>
 public sealed class Engine : IDisposable
@@ -34,6 +39,14 @@ public sealed class Engine : IDisposable
     private readonly Estimator _estimator;
     private readonly EstimatorOptions _options;
     private readonly AlertEngine _alerts = new();
+    private readonly Throttle _throttle;
+    private readonly InsightEngine _insights;
+    private readonly Queue<WindowTick> _window = new();
+    private readonly List<AlertRecord> _history;
+    private UsageModel _usage = new();
+    private AppModel _appModel = new();
+    private long _modelsBuiltMs;
+    private int _tick;
     private readonly CancellationTokenSource _stop = new();
     private readonly Thread _thread;
     private readonly ConcurrentQueue<LivePoint> _live = new();
@@ -58,6 +71,9 @@ public sealed class Engine : IDisposable
         _estimator = new Estimator(_options, saved?.BaseW, saved?.Samples ?? 0);
         _calibration = Load<List<CalibrationPoint>>("calibration") ?? new List<CalibrationPoint>();
         _settings = (Load<Settings>("settings") ?? new Settings()).Validated();
+        _throttle = new Throttle(Load<Dictionary<string, ThrottleEntry>>("insight.throttle"));
+        _insights = new InsightEngine(_throttle);
+        _history = Load<List<AlertRecord>>("alerts.history") ?? new List<AlertRecord>();
 
         _thread = new Thread(Loop) { IsBackground = true, Name = "sampler" };
         _thread.Start();
@@ -169,7 +185,7 @@ public sealed class Engine : IDisposable
         long nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         var sample = new PowerSample(nowMs, reading.Watts, cpuW, gpuW, reading.ErrorWatts, reading.Source, !bat.OnMains, seconds);
         _db.Record(sample);
-        AttributeToPrograms(nowMs, seconds, cpuW, gpuW, programs);
+        var appWh = AttributeToPrograms(nowMs, seconds, cpuW, gpuW, programs);
         TrackTotals(nowMs, sample.Wh);
 
         _live.Enqueue(new LivePoint(nowMs, reading.Watts, reading.ErrorWatts));
@@ -189,16 +205,91 @@ public sealed class Engine : IDisposable
 
         var s = Settings;
         foreach (var alert in _alerts.Check(s, DateTime.Now, reading.Watts, s.Cost(_todayWh), s.Cost(_monthWh)))
-            AlertRaised?.Invoke(alert);
+            Raise(alert);
+
+        TrackWindow(new WindowTick(nowMs, seconds, sample.Wh, appWh, programs.Foreground));
+        if (++_tick % 15 == 0) EvaluateInsights(nowMs);
     }
 
-    private void AttributeToPrograms(long nowMs, double seconds, double cpuW, double gpuW, Programs.Frame programs)
+    private void TrackWindow(WindowTick tick)
+    {
+        _window.Enqueue(tick);
+        while (_window.Count > 0 && tick.TsMs - _window.Peek().TsMs > 600_000) _window.Dequeue();
+    }
+
+    private void EvaluateInsights(long nowMs)
+    {
+        try
+        {
+            if (nowMs - _modelsBuiltMs > 3_600_000) RebuildModels(nowMs);
+            double seconds = _window.Sum(w => w.Seconds), wh = _window.Sum(w => w.Wh);
+            var perApp = new Dictionary<string, (double Wh, double Fg)>(StringComparer.OrdinalIgnoreCase);
+            foreach (var tick in _window)
+            {
+                foreach (var (app, value) in tick.AppWh)
+                    perApp[app] = (perApp.GetValueOrDefault(app).Wh + value, perApp.GetValueOrDefault(app).Fg);
+                if (tick.Foreground is { } fg)
+                    perApp[fg] = (perApp.GetValueOrDefault(fg).Wh, perApp.GetValueOrDefault(fg).Fg + tick.Seconds);
+            }
+            var apps = perApp.Select(p => new AppWindow(p.Key, p.Value.Wh, p.Value.Fg)).ToList();
+            var input = new InsightInput(DateTime.Now, seconds, seconds > 0 ? wh * 3600.0 / seconds : 0, apps, _todayWh, _monthWh);
+            var found = _insights.Evaluate(Settings, input, _usage, _appModel);
+            if (found.Count == 0) return;
+            _throttle.Prune(DateTime.Now, TimeSpan.FromDays(14));
+            Save("insight.throttle", _throttle.Entries);
+            foreach (var alert in found) Raise(alert);
+        }
+        catch (Exception e) when (e is not OutOfMemoryException) { Trace.WriteLine("insights failed: " + e); }
+    }
+
+    private void RebuildModels(long nowMs)
+    {
+        long from = nowMs - 28L * 86_400_000;
+        int offset = (int)TimeZoneInfo.Local.GetUtcOffset(DateTime.Now).TotalMinutes;
+        _usage = UsageModel.Build(_db.Buckets(from, nowMs + 60_000, 60, offset), DateTime.Now, offset);
+        _appModel = AppModel.Build(_db.AppHours(from, nowMs));
+        _modelsBuiltMs = nowMs;
+    }
+
+    private void Raise(Alert alert)
+    {
+        lock (_history)
+        {
+            _history.Add(new AlertRecord(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), alert.Kind, alert.Title, alert.Text, alert.Why));
+            while (_history.Count > 30) _history.RemoveAt(0);
+            Save("alerts.history", _history);
+        }
+        AlertRaised?.Invoke(alert);
+    }
+
+    public IReadOnlyList<AlertRecord> AlertHistory()
+    {
+        lock (_history) return _history.AsEnumerable().Reverse().ToList();
+    }
+
+    public long StartSession(string name)
+    {
+        long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        return _db.StartSession(name, now);
+    }
+
+    /// <summary>Ends the running session and notifies with a short debrief compared with earlier ones.</summary>
+    public void StopSession()
+    {
+        var ended = _db.StopSession(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+        if (ended is null) return;
+        var alert = _insights.DebriefSession(Settings, ended, _db.Sessions(50));
+        if (alert is not null) Raise(alert);
+    }
+
+    private Dictionary<string, double> AttributeToPrograms(long nowMs, double seconds, double cpuW, double gpuW, Programs.Frame programs)
     {
         _gpuFloorW = Math.Min(gpuW, _gpuFloorW + 0.002);
         double cpuDynamicWh = Math.Max(0, cpuW - _options.CpuIdleW) * seconds / 3600.0;
         double gpuDynamicWh = Math.Max(0, gpuW - _gpuFloorW) * seconds / 3600.0;
         var split = Attribution.Split(cpuDynamicWh, programs.CpuSeconds, gpuDynamicWh, programs.GpuUtil);
         _db.AddApps(nowMs, split, programs.Foreground, seconds);
+        return split;
     }
 
     /// <summary>Keeps today's and this month's totals current without querying the database on every tick.</summary>

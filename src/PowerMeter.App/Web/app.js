@@ -195,6 +195,22 @@ function attachTip(svg, points, x, text) {
 /* ---------- views ---------- */
 const main = $("#main");
 
+const KINDS = [
+  ["anomaly", "سحب أعلى من عادتك", "بيقارن السحب بعادتك بنفس الساعة ونفس اليوم"],
+  ["hog", "برنامج بالخلفية بياكل كهربا", "بيقارنه بعادة البرنامج نفسه"],
+  ["forecast", "توقّع الميزانية", "بيحكيلك قبل ما تخلص ميزانية الشهر"],
+  ["digest", "ملخص أمس", "مرة باليوم، بعد ساعات الهدوء"],
+  ["session", "ملخص الجلسة", "لما توقّف جلسة، مقارنة مع جلساتك السابقة"],
+];
+
+async function loadAlerts() {
+  const list = await api("/api/alerts").catch(() => null), box = $("#alert-list");
+  if (!box || !list || !list.length) return;
+  box.innerHTML = list.slice(0, 8).map(a => `<div class="alog-item"><div class="alog-top"><b>${esc(a.title)}</b>
+    <span class="faint small num">${new Date(a.tsMs).toLocaleString("en-GB", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).replace(",", "")}</span></div>
+    <div class="small">${esc(a.text)}</div>${a.why ? `<div class="faint small">ليش؟ ${esc(a.why)}</div>` : ""}</div>`).join("");
+}
+
 const views = {
   now: {
     mount() {
@@ -358,12 +374,15 @@ const views = {
             <div class="row2"><div class="field"><label for="s-qf">ساعات الهدوء من</label><input id="s-qf" type="number" min="0" max="23" value="${s.quietFromHour}"></div>
               <div class="field"><label for="s-qt">إلى</label><input id="s-qt" type="number" min="0" max="23" value="${s.quietToHour}"></div></div>
             <div class="switch"><div>إشعارات<small>ميزانية وسحب عالي، وبدون إزعاج بساعات الهدوء</small></div><input id="s-notif" type="checkbox" role="switch" ${s.notifications ? "checked" : ""}></div>
+            <div class="group"><b>تنبيهات ذكية</b><small>بتتعلّم من عادات استخدامك. أول 3 أيام بتجمع بيانات وبس، وكل نوع بيصير يستنى أكثر لما يتكرر.</small></div>
+            ${KINDS.map(([k, title, hint]) => `<div class="switch"><div>${title}<small>${hint}</small></div><input id="s-k-${k}" type="checkbox" role="switch" ${(s.muted || "").split(",").includes(k) ? "" : "checked"}></div>`).join("")}
             <div class="switch"><div>ويدجت عالسطح<small>نافذة صغيرة بتعرض السحب الحالي</small></div><input id="s-widget" type="checkbox" role="switch" ${s.widget ? "checked" : ""}></div>
             <div class="switch"><div>شغّله مع ويندوز<small>بيفتح تلقائي بعد تسجيل الدخول</small></div><input id="s-auto" type="checkbox" role="switch" ${s.autostart ? "checked" : ""}></div>
             <div class="field"><label for="s-theme">المظهر</label><select id="s-theme">${[["auto", "حسب ويندوز"], ["light", "فاتح"], ["dark", "داكن"]].map(([k, t]) => `<option value="${k}"${s.theme === k ? " selected" : ""}>${t}</option>`).join("")}</select></div>
             <div><button class="btn" type="submit">احفظ</button></div>
           </form>
           <div class="stack">
+            <section class="card"><h2>آخر التنبيهات</h2><div id="alert-list" class="alog"><p class="empty">ما في تنبيهات لسا.</p></div></section>
             <section class="card form"><h2>المعايرة بقابس قياس</h2>
               <p class="muted small">وصّل الجهاز بقابس قياس، وسجّل قراءته بنفس لحظة الضغط. 3 قراءات على أحمال مختلفة بتخلّي التطبيق يحسب خطأه الفعلي.</p>
               <div class="kv"><span>قراءة التطبيق هلأ (قبل المعايرة)</span><span id="raw-now">${U(state.now.raw, "W")}</span></div>
@@ -379,6 +398,7 @@ const views = {
             </section>
           </div>
         </div>`;
+      loadAlerts();
     },
     update(s) { const el = $("#raw-now"); if (el) el.innerHTML = U(s.now.raw, "W"); },
   },
@@ -426,7 +446,7 @@ async function save(e) {
   try {
     const r = await api("/api/settings", { pricePerKwh: +v("s-price"), currency: v("s-cur"), dailyBudget: +v("s-day"), monthlyBudget: +v("s-month"),
       highWatts: +v("s-high"), quietFromHour: +v("s-qf"), quietToHour: +v("s-qt"), notifications: $("#s-notif").checked,
-      widget: $("#s-widget").checked, autostart: $("#s-auto").checked, theme: v("s-theme") });
+      muted: KINDS.filter(([k]) => !$("#s-k-" + k).checked).map(([k]) => k).join(","), widget: $("#s-widget").checked, autostart: $("#s-auto").checked, theme: v("s-theme") });
     state.settings = r.settings; applyTheme(); toast("انحفظت الإعدادات");
   } catch { toast("ما انحفظت، تأكد من القيم"); }
 }

@@ -172,3 +172,12 @@ select{min-width:0;width:100%}
 .cap small{font-size:12px;color:#7F909D}
 @media (max-width:900px){.plate-main{grid-template-columns:1fr}.disc-win{margin:0 auto;order:-1}}
 @media (prefers-reduced-motion:reduce){.strip,.ruler #r-band,.ruler #r-mark{transition:none}}
+
+.group{padding-top:6px;margin-top:4px;border-top:1px solid var(--line)}
+.group b{display:block;font:700 14px var(--f-head)}
+.group small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.alog-item{padding:10px 0;border-top:1px solid var(--line)}
+.alog-item:first-child{border-top:0;padding-top:0}
+.alog-top{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.form>*{min-width:0}
+.field input{min-width:0;width:100%}

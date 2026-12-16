@@ -1,6 +1,6 @@
 namespace PowerMeter.Core;
 
-public sealed record Alert(string Key, string Title, string Text);
+public sealed record Alert(string Key, string Title, string Text, string Kind = "budget", string? Why = null);
 
 /// <summary>Decides when a notification is worth showing. Each condition fires once per day (or per cooldown) and never during quiet hours.</summary>
 public sealed class AlertEngine
@@ -32,7 +32,7 @@ public sealed class AlertEngine
             if (now - _highSince >= HighHold && now - _lastHigh >= HighCooldown)
             {
                 _lastHigh = now;
-                found.Add(new Alert("high", "سحب عالي", $"الجهاز بيسحب {watts:0} واط من أكثر من 5 دقايق."));
+                found.Add(new Alert("high", "سحب عالي", $"الجهاز بيسحب {watts:0} واط من أكثر من 5 دقايق.", "high"));
             }
         }
         else _highSince = null;

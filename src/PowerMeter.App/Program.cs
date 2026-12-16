@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace PowerMeter.App;
 
 internal static class Program
@@ -10,6 +12,8 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
+        CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
+        CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
         using var single = new Mutex(true, @"Local\PowerMeter.App", out bool first);
         if (!first)
         {

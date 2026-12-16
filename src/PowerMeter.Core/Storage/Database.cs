@@ -212,6 +212,22 @@ public sealed class Database : IDisposable
         }
     }
 
+    /// <summary>Per-program energy for each hour in the range, used to learn what is normal for each program.</summary>
+    public IReadOnlyList<AppHour> AppHours(long fromMs, long toMs)
+    {
+        lock (_gate)
+        {
+            var rows = new List<AppHour>();
+            using var cmd = _db.CreateCommand();
+            cmd.CommandText = "SELECT hour, app, wh, fg_sec FROM app_hours WHERE hour >= $a AND hour < $z";
+            cmd.Parameters.AddWithValue("$a", fromMs / 3_600_000);
+            cmd.Parameters.AddWithValue("$z", (toMs + 3_599_999) / 3_600_000);
+            using var r = cmd.ExecuteReader();
+            while (r.Read()) rows.Add(new AppHour(r.GetInt64(0) * 3_600_000, r.GetString(1), r.GetDouble(2), r.GetDouble(3)));
+            return rows;
+        }
+    }
+
     public string? GetState(string key)
     {
         lock (_gate)

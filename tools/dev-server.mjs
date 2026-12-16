@@ -16,7 +16,7 @@ const now = Date.now();
 const watts = t => 24 + 9 * Math.sin(t / 90000) + (Math.floor(t / 240000) % 3 === 0 ? 22 : 0) + 3 * Math.sin(t / 7000);
 const err = source === "battery" ? 1.3 : source === "counter" ? 4.1 : 6.4;
 
-let settings = { pricePerKwh: 0.6, currency: "₪", dailyBudget: 1.5, monthlyBudget: 30, highWatts: 55, quietFromHour: 23, quietToHour: 7, notifications: true, widget: false, autostart: false, theme: process.env.THEME || "auto" };
+let settings = { pricePerKwh: 0.6, currency: "₪", dailyBudget: 1.5, monthlyBudget: 30, highWatts: 55, quietFromHour: 23, quietToHour: 7, notifications: true, widget: false, autostart: false, theme: process.env.THEME || "auto", muted: "digest" };
 let session = null;
 let calibration = { points: [{ state: "idle", modelW: 14.2, meterW: 16.1 }, { state: "video", modelW: 27.8, meterW: 30.4 }], errorW: null };
 const sessions = [
@@ -55,6 +55,11 @@ function api(url, body) {
   const u = new URL(url, "http://x");
   switch (u.pathname) {
     case "/api/state": return snapshot();
+    case "/api/alerts": return [
+      { tsMs: now - 40 * 60e3, kind: "hog", title: "برنامج بالخلفية بياكل كهربا", text: "Premiere شغّال بالخلفية وبياخد حوالي 14 واط (38% من سحبك). وقّفه إذا مش لازم.", why: "عادةً بياخد حوالي 9 واط لما بيشتغل." },
+      { tsMs: now - 5 * 3600e3, kind: "session", title: "خلصت جلسة «تصدير فيديو 4K»", text: "0.061 كيلوواط ساعة (0.037 ₪)، متوسط 61 واط خلال 60 دقيقة. أعلى من معدّل جلساتك بـ 35%.", why: "مقارنة مع 3 جلسة سابقة بنفس الاسم." },
+      { tsMs: now - 26 * 3600e3, kind: "forecast", title: "ميزانية الشهر", text: "بهالمعدّل رح توصل ميزانية الشهر (30.00 ₪) يوم 27. المتوقع آخر الشهر 34.20 ₪.", why: "محسوب من معدّل 12 يوم سابقة، مع حساب الجمعة والسبت لحالهم." },
+    ];
     case "/api/live": return Array.from({ length: 300 }, (_, i) => { const t = Date.now() - (299 - i) * 2000; return { t, w: watts(t), e: err }; });
     case "/api/apps": {
       const k = { hour: 0.15, day: 1, month: 24 }[u.searchParams.get("range")] ?? 1;

@@ -118,4 +118,16 @@ public sealed class DatabaseTests : IDisposable
         foreach (var f in new[] { _path, _path + "-wal", _path + "-shm" })
             try { File.Delete(f); } catch (IOException) { }
     }
+
+    [Fact]
+    public void ProgramHoursAreReadBackPerHour()
+    {
+        using var db = new Database(_path);
+        db.AddApps(T0, new Dictionary<string, double> { ["Code"] = 4.0 }, "Code", 60);
+        db.AddApps(T0 + 3_600_000, new Dictionary<string, double> { ["Code"] = 6.0 }, null, 0);
+        var rows = db.AppHours(T0, T0 + 7_200_000);
+        Assert.Equal(2, rows.Count);
+        Assert.Equal(10.0, rows.Sum(r => r.Wh), 6);
+        Assert.Equal(60.0, rows.Sum(r => r.ForegroundSeconds), 6);
+    }
 }

@@ -43,7 +43,9 @@ internal sealed class Shell : ApplicationContext
         _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ShowWindow(); };
 
         _engine.Updated += OnUpdated;
-        _engine.AlertRaised += alert => _ui.Post(_ => _tray.ShowBalloonTip(6000, alert.Title, alert.Text, ToolTipIcon.Info), null);
+        _engine.AlertRaised += alert => _ui.Post(_ => _tray.ShowBalloonTip(8000, alert.Title,
+            alert.Why is null ? alert.Text : alert.Text + "\n" + alert.Why, ToolTipIcon.Info), null);
+        _tray.BalloonTipClicked += (_, _) => ShowWindow();
         _engine.SettingsChanged += (before, after) => _ui.Post(_ => Apply(before, after), null);
 
         ThreadPool.RegisterWaitForSingleObject(showSignal, (_, _) => _ui.Post(_ => ShowWindow(), null), null, Timeout.Infinite, false);
@@ -91,9 +93,8 @@ internal sealed class Shell : ApplicationContext
 
     private void ToggleSession()
     {
-        long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-        if (_engine.Database.ActiveSessionId is null) _engine.Database.StartSession("جلسة " + DateTime.Now.ToString("HH:mm"), now);
-        else _engine.Database.StopSession(now);
+        if (_engine.Database.ActiveSessionId is null) _engine.StartSession("جلسة " + DateTime.Now.ToString("HH:mm"));
+        else _engine.StopSession();
     }
 
     private async void SaveReport()
