@@ -1,61 +1,86 @@
+<p align="center"><img src="packaging/linux/powermeter.png" width="96" alt=""></p>
+
 # Power Meter
 
-A Windows tray app that shows how much electricity your laptop is drawing right now, what that costs, and which programs are responsible. It runs in a small window, keeps a long history, and can pin a live readout to the desktop.
+How much electricity is your laptop using right now, what does it cost, and which program is responsible?
+
+Power Meter reads the real sensors in your machine, shows the answer on a meter plate modelled on the old street electricity meters, and keeps the history so you can see patterns over weeks. It runs on Windows and Linux.
 
 ![Live reading](docs/img/now.png)
 
-The figures are estimates. They are close to the real draw and carry an error bound, but they are not a certified measurement and do not replace a plug-in power meter. Screenshots here use demo data.
+> The figures are estimates. They are close to the real draw and every reading carries its margin of error, but they are not a certified measurement and do not replace a plug-in power meter. Screenshots use demo data.
 
-## What it does
+## What makes it different
 
-- **Live power in watts**, updated every two seconds, with the margin of error drawn on the dial and on the chart.
-- **Three sources, labelled honestly.** On battery it reads the discharge rate, which is a real measurement. On mains it combines the CPU package counter with a learned figure for the rest of the machine. If no counter is available it falls back to a load model and says so.
-- **Per-program energy.** Dynamic CPU and GPU energy is shared among programs by the time each one actually used.
-- **History that survives restarts.** Per-minute totals are kept indefinitely, raw samples for three days, and sessions are written as they run, so a crash leaves a session marked as interrupted instead of losing it.
-- **Sessions.** Start one before a render or a game and compare it with earlier ones.
-- **Budgets and notifications.** Daily and monthly limits, a sustained-high-draw warning, and quiet hours.
-- **Desktop widget.** Always on top, draggable, remembers its position.
-- **Calibration with a plug-in meter.** Three to five readings (idle, video, heavy load, charging) correct the offset and slope. The error shown is measured from your own readings once there are enough of them.
+**It says how sure it is.** Each reading is labelled with its source and an error range. On battery the discharge rate is measured directly. On mains it combines the CPU package counter with a learned figure for the rest of the machine. With no counter at all it falls back to a load model and tells you so.
+
+**It learns your machine.** The draw of the screen, board, memory and disk is learned whenever you run on battery, then reused on mains. Three to five readings from a plug-in meter (idle, video, heavy load, charging) correct the offset and slope, and the shown error is measured from your own readings.
+
+**Notifications that are not noise.** It learns what is normal for each hour of the week and for each program, then speaks up only when something is off: unusual draw, a background program using power, a budget that will run out early, yesterday's summary, a debrief after a session. Every alert says why it fired, and a kind that repeats waits longer each time.
+
+**History that survives.** Per-minute totals are kept indefinitely, per-program hours too, and sessions are written as they run, so a crash leaves a session marked as interrupted instead of losing it.
 
 | Programs | Days |
 | --- | --- |
 | ![Programs](docs/img/apps.png) | ![Days](docs/img/days.png) |
 
+| Sessions | Settings |
+| --- | --- |
+| ![Sessions](docs/img/sessions.png) | ![Settings](docs/img/settings.png) |
+
 ## Install
+
+### Windows 10 or 11, 64-bit
 
 Download one file from the [latest release](../../releases/latest):
 
-- `PowerMeter-Setup.exe` installs it with a Start menu entry and an optional desktop shortcut.
-- `PowerMeter-portable.exe` is the same program as a single file. Nothing else needs to be downloaded or unpacked.
+- `PowerMeter-Setup.exe` installs it with a Start menu entry.
+- `PowerMeter-portable.exe` is the same program as a single file.
 
-Requirements: Windows 10 or 11, 64-bit. The app asks for administrator permission because reading CPU power counters needs a kernel driver. If Windows blocks the driver, the app still runs with lower accuracy and shows the driver status in Settings. The interface uses WebView2, which is built into Windows 11 and most Windows 10 installs; if it is missing the interface opens in your default browser instead.
+The app asks for administrator permission because reading CPU power counters needs a kernel driver. If Windows blocks the driver, the app still runs with lower accuracy and shows the sensor status in Settings. The window uses WebView2, built into Windows 11 and most Windows 10 installs; without it the interface opens in your default browser.
 
-For the best first result, unplug the charger for five to ten minutes while using the laptop normally. That is when the app measures the real draw and learns how much the rest of the machine uses.
+### Linux, 64-bit
 
-Your data stays on your computer, in `%LOCALAPPDATA%\PowerMeter`. Nothing is sent anywhere.
+From the latest release:
+
+- Debian and Ubuntu: `sudo apt install ./PowerMeter-<version>-amd64.deb`
+- Any distribution: unpack `PowerMeter-<version>-linux-x64.tar.gz` and run `sh install.sh`. It installs for your user and needs no root.
+
+Start it from the applications menu or run `powermeter`. Stop it with `powermeter --quit`. The window opens in app mode if Chrome, Chromium, Edge or Brave is installed, otherwise in your default browser. Notifications use `notify-send`.
+
+On Linux, CPU power comes from the RAPL counters, which the kernel restricts to root. Without access the app still works with a lower-accuracy label. To allow reading them, run `sudo sh enable-power-counters.sh` (the `.deb` puts it in `/usr/share/powermeter`). This opens the counters to every user on the machine, which is what the restriction guards against (the PLATYPUS side channel), so enable it only if you accept that. `--undo` reverts it.
+
+Not available on Linux: tray icon, desktop widget, foreground-program detection on Wayland, and per-program GPU use.
+
+### First run
+
+Unplug the charger for five to ten minutes while using the laptop normally. That is when the app measures the real draw and learns the rest of the machine. Your data stays on your computer: `%LOCALAPPDATA%\PowerMeter` on Windows, `~/.local/share/powermeter` on Linux. Nothing is sent anywhere.
 
 ## How accurate is it
 
-See [docs/ACCURACY.md](docs/ACCURACY.md) for the method, the formulas and the known limits. In short: on battery the figure is measured and the error is a few percent; on mains it is an estimate whose error is shown next to every reading and shrinks after calibration.
+[docs/ACCURACY.md](docs/ACCURACY.md) has the method, the formulas and the known limits. In short: on battery the figure is measured and the error is a few percent; on mains it is an estimate whose error is shown next to every reading and shrinks after calibration.
 
 ## Build from source
 
 ```
 dotnet test tests/PowerMeter.Core.Tests
-dotnet publish src/PowerMeter.App -c Release -o publish
+dotnet publish src/PowerMeter.App -c Release -o publish          # Windows
+dotnet publish src/PowerMeter.Linux -c Release -o publish-linux  # Linux
 ```
 
-The result is `publish/PowerMeter.exe`. The interface can be developed without Windows: `node tools/dev-server.mjs 5180 counter` serves it with made-up data at `http://127.0.0.1:5180`. The code layout is described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+The interface can be developed without either platform: `node tools/dev-server.mjs 5180 counter` serves it with made-up data at `http://127.0.0.1:5180`. The layout of the code is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and contributions are described in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## بالعربي
 
-عدّاد كهرباء للابتوب على ويندوز: بيعرض السحب بالواط، التكلفة، وأي برنامج بيستهلك أكثر. للتنزيل: حمّل `PowerMeter-Setup.exe` من صفحة الإصدارات وشغّله، ما في داعي تنزّل أي ملفات ثانية.
+عدّاد كهرباء للابتوب على ويندوز ولينكس: بيعرض السحب بالواط، التكلفة، وأي برنامج بيستهلك أكثر، وبيحفظ السجل لأسابيع. الإشعارات ذكية، بتتعلّم من عادات استخدامك وبتقول ليش طلعت.
+
+للتنزيل: حمّل الملف المناسب من صفحة الإصدارات وشغّله، ما في داعي تنزّل أي ملفات ثانية.
 
 القراءات تقديرية: قريبة من السحب الفعلي، بس مش قياس معتمد ولا بديل عن عدّاد الكهربا.
 
 ## Credits
 
-Built on the idea of [PowerMeter](https://github.com/designibraheem-bot/PowerMeter) by designibraheem-bot (MIT). This version is a ground-up rewrite in C# by Mostafa, with a new measurement model, storage layer and interface. CPU and GPU counters come from [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor). Fonts are Noto Kufi Arabic and IBM Plex Sans Arabic, both under the SIL Open Font License.
+Built on the idea of [PowerMeter](https://github.com/designibraheem-bot/PowerMeter) by designibraheem-bot (MIT). This version is a ground-up rewrite in C# by Mostafa, with a new measurement model, storage layer and interface. Windows CPU and GPU counters come from [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor). Fonts are Noto Kufi Arabic and IBM Plex Sans Arabic, both under the SIL Open Font License.
 
 Made by Mostafa: [GitHub](https://github.com/MostafaOkhrais) · [Instagram](https://www.instagram.com/mu_2006q)
 

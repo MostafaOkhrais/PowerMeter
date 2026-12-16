@@ -39,7 +39,7 @@ function toast(text) {
   setTimeout(() => t.remove(), 2600);
 }
 
-/* ---------- the meter plate: a spinning disc and a roll counter, like the old street meters ---------- */
+/* the meter plate: a spinning disc and a roll counter, like the old street meters */
 const THRESHOLDS = [40, 60, 100, 160, 240, 400, 720];
 let rulerMax = 0;
 const pickMax = w => {
@@ -125,7 +125,7 @@ function updatePlate(n, monthWh) {
   document.querySelectorAll(".glass .strip").forEach((s, i) => { s.style.transform = `translateY(calc(${-tenths[i]} * 1.2em))`; });
 }
 
-/* ---------- charts ---------- */
+/* charts */
 function niceMax(v) {
   const e = Math.pow(10, Math.floor(Math.log10(v * 1.08)));
   return [1, 2, 4, 6, 8, 10].map(m => m * e).find(m => m >= v * 1.08) ?? 10 * e;
@@ -192,7 +192,7 @@ function attachTip(svg, points, x, text) {
   svg.onmouseleave = hideTip;
 }
 
-/* ---------- views ---------- */
+/* views */
 const main = $("#main");
 
 const KINDS = [
@@ -374,7 +374,7 @@ const views = {
             <div class="row2"><div class="field"><label for="s-qf">ساعات الهدوء من</label><input id="s-qf" type="number" min="0" max="23" value="${s.quietFromHour}"></div>
               <div class="field"><label for="s-qt">إلى</label><input id="s-qt" type="number" min="0" max="23" value="${s.quietToHour}"></div></div>
             <div class="switch"><div>إشعارات<small>ميزانية وسحب عالي، وبدون إزعاج بساعات الهدوء</small></div><input id="s-notif" type="checkbox" role="switch" ${s.notifications ? "checked" : ""}></div>
-            <div class="group"><b>تنبيهات ذكية</b><small>بتتعلّم من عادات استخدامك. أول 3 أيام بتجمع بيانات وبس، وكل نوع بيصير يستنى أكثر لما يتكرر.</small></div>
+            <div class="group"><b>تنبيهات ذكية</b><small>بتتعلّم من عادات استخدامك. بتحتاج كم يوم من البيانات عشان تبدأ: التوقعات بعد 3 أيام، وتنبيه الاستهلاك غير المعتاد بعد كم أسبوع. وكل نوع بيصير يستنى أكثر لما يتكرر.</small></div>
             ${KINDS.map(([k, title, hint]) => `<div class="switch"><div>${title}<small>${hint}</small></div><input id="s-k-${k}" type="checkbox" role="switch" ${(s.muted || "").split(",").includes(k) ? "" : "checked"}></div>`).join("")}
             ${state.platform === "linux" ? "" : `<div class="switch"><div>ويدجت عالسطح<small>نافذة صغيرة بتعرض السحب الحالي</small></div><input id="s-widget" type="checkbox" role="switch" ${s.widget ? "checked" : ""}></div>`}
             <div class="switch"><div>شغّله مع ويندوز<small>بيفتح تلقائي بعد تسجيل الدخول</small></div><input id="s-auto" type="checkbox" role="switch" ${s.autostart ? "checked" : ""}></div>
@@ -421,7 +421,7 @@ function accuracyNote(s) {
   return parts.join("");
 }
 
-/* ---------- plumbing ---------- */
+/* plumbing */
 async function handle(e) {
   const b = e.target.closest("button"); if (!b) return;
   try {

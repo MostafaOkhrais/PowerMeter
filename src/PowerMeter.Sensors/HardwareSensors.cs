@@ -7,7 +7,7 @@ namespace PowerMeter.Sensors;
 
 /// <summary>
 /// CPU package and discrete GPU power through LibreHardwareMonitor. If its driver cannot load,
-/// the sensors simply report nothing and <see cref="Status"/> says why, so the rest of the app keeps working.
+/// the sensors report nothing and <see cref="Status"/> says why, so the rest of the app keeps working.
 /// </summary>
 public sealed class HardwareSensors : IDisposable
 {
