@@ -20,3 +20,5 @@ public sealed record SessionInfo(long Id, string Name, long StartMs, long? EndMs
 {
     public double AverageW => Seconds > 0 ? Wh * 3600.0 / Seconds : 0.0;
 }
+
+public sealed record AppUsage(string App, double Wh, double ForegroundSeconds);

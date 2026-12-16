@@ -17,6 +17,7 @@ public sealed class Database : IDisposable
         CREATE TABLE IF NOT EXISTS sessions(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, start_ms INTEGER NOT NULL,
             end_ms INTEGER, last_ms INTEGER NOT NULL, wh REAL NOT NULL DEFAULT 0, sec REAL NOT NULL DEFAULT 0,
             peak REAL NOT NULL DEFAULT 0, interrupted INTEGER NOT NULL DEFAULT 0);
+        CREATE TABLE IF NOT EXISTS app_hours(hour INTEGER, app TEXT, wh REAL NOT NULL DEFAULT 0, fg_sec REAL NOT NULL DEFAULT 0, PRIMARY KEY(hour, app));
         CREATE TABLE IF NOT EXISTS state(key TEXT PRIMARY KEY, value TEXT NOT NULL);
         """;
 
@@ -173,6 +174,42 @@ public sealed class Database : IDisposable
             rows.Add(new SessionInfo(r.GetInt64(0), r.GetString(1), r.GetInt64(2), r.IsDBNull(3) ? null : r.GetInt64(3),
                                      r.GetInt64(4), r.GetDouble(5), r.GetDouble(6), r.GetDouble(7), r.GetInt32(8) == 1));
         return rows;
+    }
+
+    public void AddApps(long tsMs, IReadOnlyDictionary<string, double> wh, string? foreground, double seconds)
+    {
+        if (wh.Count == 0 && foreground is null) return;
+        long hour = tsMs / 3_600_000;
+        lock (_gate)
+        {
+            using var tx = _db.BeginTransaction();
+            foreach (var (app, value) in wh)
+                Run(AppUpsert, tx, ("$h", hour), ("$a", app), ("$wh", value), ("$fg", 0.0));
+            if (foreground is not null)
+                Run(AppUpsert, tx, ("$h", hour), ("$a", foreground), ("$wh", 0.0), ("$fg", seconds));
+            tx.Commit();
+        }
+    }
+
+    private const string AppUpsert =
+        "INSERT INTO app_hours(hour,app,wh,fg_sec) VALUES($h,$a,$wh,$fg) " +
+        "ON CONFLICT(hour,app) DO UPDATE SET wh=wh+excluded.wh, fg_sec=fg_sec+excluded.fg_sec";
+
+    public IReadOnlyList<AppUsage> Apps(long fromMs, long toMs, int limit = 50)
+    {
+        lock (_gate)
+        {
+            var rows = new List<AppUsage>();
+            using var cmd = _db.CreateCommand();
+            cmd.CommandText = "SELECT app, SUM(wh), SUM(fg_sec) FROM app_hours WHERE hour >= $a AND hour < $z " +
+                              "GROUP BY app ORDER BY SUM(wh) DESC, SUM(fg_sec) DESC LIMIT $n";
+            cmd.Parameters.AddWithValue("$a", fromMs / 3_600_000);
+            cmd.Parameters.AddWithValue("$z", (toMs + 3_599_999) / 3_600_000);
+            cmd.Parameters.AddWithValue("$n", limit);
+            using var r = cmd.ExecuteReader();
+            while (r.Read()) rows.Add(new AppUsage(r.GetString(0), r.GetDouble(1), r.GetDouble(2)));
+            return rows;
+        }
     }
 
     public string? GetState(string key)

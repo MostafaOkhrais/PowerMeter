@@ -40,7 +40,7 @@ public sealed class Estimator
         if (f.OnBattery && f.DischargeW is > 0)
         {
             Learn(f.DischargeW.Value - cpu / _o.VrmEfficiency - gpu);
-            return new PowerReading(f.DischargeW.Value, Math.Max(0.5, 0.05 * f.DischargeW.Value), PowerSource.Battery);
+            return new PowerReading(f.DischargeW.Value, Math.Max(0.5, 0.05 * f.DischargeW.Value), PowerSource.Battery, f.DischargeW.Value);
         }
 
         double dc = cpu / _o.VrmEfficiency + gpu + (BaseW ?? _o.DefaultBaseW);
@@ -52,7 +52,7 @@ public sealed class Estimator
         double relative = f.CpuPackageW is not null && BaseW is not null ? 0.12 : 0.25;
         double error = measuredError ?? Math.Max(2.0, relative * watts);
         var source = f.CpuPackageW is not null ? PowerSource.CpuCounter : PowerSource.Model;
-        return new PowerReading(watts, error, source);
+        return new PowerReading(watts, error, source, raw);
     }
 
     public double ModelCpu(double utilPct) =>
