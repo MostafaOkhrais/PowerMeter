@@ -68,7 +68,7 @@ public sealed class Database : IDisposable
                 INSERT INTO minutes(minute,wh,sec,peak,minw) VALUES($m,$wh,$dt,$w,$w)
                 ON CONFLICT(minute) DO UPDATE SET wh=wh+excluded.wh, sec=sec+excluded.sec,
                     peak=max(peak,excluded.peak), minw=min(minw,excluded.minw)
-                """, tx, ("$m", s.TsMs / 60000), ("$wh", s.Wh), ("$dt", s.Seconds), ("$w", s.Watts));
+                """, tx, ("$m", (s.TsMs - (long)(s.Seconds * 1000)) / 60000), ("$wh", s.Wh), ("$dt", s.Seconds), ("$w", s.Watts));
         }
         if (_sessionId is not null)
         {
