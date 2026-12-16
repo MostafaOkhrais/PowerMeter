@@ -231,7 +231,7 @@ public sealed class Engine : IDisposable
                 if (tick.Foreground is { } fg)
                     perApp[fg] = (perApp.GetValueOrDefault(fg).Wh, perApp.GetValueOrDefault(fg).Fg + tick.Seconds);
             }
-            var apps = perApp.Select(p => new AppWindow(p.Key, p.Value.Wh, p.Value.Fg)).ToList();
+            var apps = perApp.Select(p => new AppActivity(p.Key, p.Value.Wh, p.Value.Fg)).ToList();
             var input = new InsightInput(DateTime.Now, seconds, seconds > 0 ? wh * 3600.0 / seconds : 0, apps, _todayWh, _monthWh);
             var found = _insights.Evaluate(Settings, input, _usage, _appModel);
             if (found.Count == 0) return;

@@ -25,7 +25,7 @@ public class InsightTests
     private static InsightEngine NewEngine() => new(new Throttle());
     private static readonly Settings Quietly = new() { Muted = "digest" };
 
-    private static InsightInput Window(double avgW, DateTime? at = null, params AppWindow[] apps) =>
+    private static InsightInput Window(double avgW, DateTime? at = null, params AppActivity[] apps) =>
         new(at ?? Now, 600, avgW, apps, 1000, 20000);
 
     [Fact]
@@ -43,7 +43,7 @@ public class InsightTests
     {
         var engine = NewEngine();
         var usage = History(_ => 20);
-        var apps = new[] { new AppWindow("Premiere", 5, 600) };
+        var apps = new[] { new AppActivity("Premiere", 5, 600) };
 
         var found = engine.Evaluate(Quietly, Window(50, null, apps), usage, new AppModel());
         var alert = Assert.Single(found);
@@ -66,8 +66,8 @@ public class InsightTests
     public void BackgroundProgramIsFlaggedButAForegroundOneIsNot()
     {
         var usage = new UsageModel();
-        var hidden = new[] { new AppWindow("Premiere", 2.0, 0) };      // 12 W over ten minutes, never in front
-        var visible = new[] { new AppWindow("Premiere", 2.0, 400) };
+        var hidden = new[] { new AppActivity("Premiere", 2.0, 0) };      // 12 W over ten minutes, never in front
+        var visible = new[] { new AppActivity("Premiere", 2.0, 400) };
 
         var found = NewEngine().Evaluate(Quietly, Window(20, null, hidden), usage, new AppModel());
         Assert.Equal(InsightEngine.Hog, Assert.Single(found).Kind);
@@ -79,7 +79,7 @@ public class InsightTests
     {
         var engine = NewEngine();
         var usage = new UsageModel();
-        var hidden = new[] { new AppWindow("Premiere", 2.0, 0) };
+        var hidden = new[] { new AppActivity("Premiere", 2.0, 0) };
         InsightInput At(DateTime t) => Window(20, t, hidden);
 
         var t0 = Now;
@@ -98,7 +98,7 @@ public class InsightTests
     {
         var rows = Enumerable.Range(0, 10).Select(i => new AppHour(i * 3_600_000L, "Premiere", 12, 0));
         var model = AppModel.Build(rows);
-        var hidden = new[] { new AppWindow("Premiere", 2.0, 0) };
+        var hidden = new[] { new AppActivity("Premiere", 2.0, 0) };
         Assert.Empty(NewEngine().Evaluate(Quietly, Window(20, null, hidden), new UsageModel(), model));
     }
 
@@ -107,7 +107,7 @@ public class InsightTests
     {
         var usage = History(_ => 100);                                       // 2.4 kWh a day, 1.44 at 0.6 per kWh
         var s = new Settings { Muted = "digest", MonthlyBudget = 30 };
-        var input = new InsightInput(Now, 0, 0, Array.Empty<AppWindow>(), 1000, 36000);
+        var input = new InsightInput(Now, 0, 0, Array.Empty<AppActivity>(), 1000, 36000);
 
         var alert = Assert.Single(NewEngine().Evaluate(s, input, usage, new AppModel()));
         Assert.Equal(InsightEngine.Forecast, alert.Kind);

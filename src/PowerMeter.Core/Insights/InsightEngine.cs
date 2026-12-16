@@ -4,11 +4,11 @@ using PowerMeter.Core.Storage;
 namespace PowerMeter.Core.Insights;
 
 /// <param name="ForegroundSeconds">How long the program was the one in front during the window.</param>
-public sealed record AppWindow(string App, double Wh, double ForegroundSeconds);
+public sealed record AppActivity(string App, double Wh, double ForegroundSeconds);
 
 /// <summary>What happened over roughly the last ten minutes, plus running totals.</summary>
 public sealed record InsightInput(DateTime Now, double WindowSeconds, double WindowAvgW,
-                                  IReadOnlyList<AppWindow> Apps, double TodayWh, double MonthWh);
+                                  IReadOnlyList<AppActivity> Apps, double TodayWh, double MonthWh);
 
 /// <summary>
 /// Notifications that compare the present with what is normal for this machine: an unusually high draw for the hour,
