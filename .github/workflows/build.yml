@@ -19,3 +19,13 @@ jobs:
         with:
           name: PowerMeter-preview
           path: publish/PowerMeter.exe
+      - name: Build installer
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer\PowerMeter.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PowerMeter-installer
+          path: dist/PowerMeter-Setup.exe
