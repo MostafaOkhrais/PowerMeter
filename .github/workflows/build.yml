@@ -1,0 +1,21 @@
+name: Build
+
+on:
+  push:
+    branches: [v2]
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet test tests/PowerMeter.Core.Tests -c Release
+      - run: dotnet publish src/PowerMeter.App -c Release -o publish
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PowerMeter-preview
+          path: publish/PowerMeter.exe
