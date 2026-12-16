@@ -18,7 +18,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
     <ProjectReference Include="..\PowerMeter.Core\PowerMeter.Core.csproj" />
+    <ProjectReference Include="..\PowerMeter.Host\PowerMeter.Host.csproj" />
     <ProjectReference Include="..\PowerMeter.Sensors\PowerMeter.Sensors.csproj" />
-    <EmbeddedResource Include="Web\**\*" LogicalName="web/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

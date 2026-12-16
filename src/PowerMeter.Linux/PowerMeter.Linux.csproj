@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>powermeter</AssemblyName>
+    <RootNamespace>PowerMeter.Linux</RootNamespace>
+    <RuntimeIdentifier>linux-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\PowerMeter.Core\PowerMeter.Core.csproj" />
+    <ProjectReference Include="..\PowerMeter.Host\PowerMeter.Host.csproj" />
+    <ProjectReference Include="..\PowerMeter.Sensors.Linux\PowerMeter.Sensors.Linux.csproj" />
+  </ItemGroup>
+</Project>

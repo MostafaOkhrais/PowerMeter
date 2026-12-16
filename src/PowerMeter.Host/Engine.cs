@@ -6,9 +6,9 @@ using PowerMeter.Core;
 using PowerMeter.Core.Insights;
 using PowerMeter.Core.Measurement;
 using PowerMeter.Core.Storage;
-using PowerMeter.Sensors;
+using PowerMeter.Core.Sensing;
 
-namespace PowerMeter.App;
+namespace PowerMeter.Host;
 
 public sealed record Snapshot(long TsMs, PowerReading Reading, double CpuW, double GpuW, double CpuUtilPct, double? BaseW,
                               int LearnedSamples, BatteryState Battery, bool CpuCounterLive, string? Foreground,
@@ -32,10 +32,7 @@ public sealed class Engine : IDisposable
     };
 
     private readonly Database _db;
-    private readonly HardwareSensors _hardware = new();
-    private readonly BatteryReader _battery = new();
-    private readonly CpuLoad _load = new();
-    private readonly Programs _programs = new();
+    private readonly ISensorSuite _sensors;
     private readonly Estimator _estimator;
     private readonly EstimatorOptions _options;
     private readonly AlertEngine _alerts = new();
@@ -60,12 +57,13 @@ public sealed class Engine : IDisposable
     private long _totalsSyncedMs;
     private double _todayWh, _monthWh;
 
-    public Engine(string dataDir)
+    public Engine(string dataDir, ISensorSuite sensors)
     {
+        _sensors = sensors;
         Directory.CreateDirectory(dataDir);
         _db = new Database(Path.Combine(dataDir, "powermeter.db"));
 
-        double tdp = CpuInfo.Tdp(CpuInfo.Name());
+        double tdp = CpuProfile.Tdp(sensors.CpuName);
         _options = new EstimatorOptions { CpuIdleW = Math.Round(tdp * 0.12, 1), CpuMaxW = tdp };
         var saved = Load<EstimatorState>("estimator");
         _estimator = new Estimator(_options, saved?.BaseW, saved?.Samples ?? 0);
@@ -84,9 +82,9 @@ public sealed class Engine : IDisposable
     public event Action<Settings, Settings>? SettingsChanged;
 
     public Snapshot? Latest { get; private set; }
-    public string HardwareStatus => _hardware.Status;
+    public string HardwareStatus => _sensors.HardwareStatus;
     public Database Database => _db;
-    public string CpuName { get; } = CpuInfo.Name();
+    public string CpuName => _sensors.CpuName;
 
     public Settings Settings { get { lock (_config) return _settings; } }
 
@@ -140,17 +138,12 @@ public sealed class Engine : IDisposable
         return _live.Where(p => p.T >= from).ToList();
     }
 
-    public string Diagnostics()
-    {
-        return string.Join(Environment.NewLine,
-            $"Power Meter {typeof(Engine).Assembly.GetName().Version}",
-            $"Windows: {Environment.OSVersion.VersionString}",
-            $"CPU: {CpuName}  (assumed sustained power {CpuInfo.Tdp(CpuName)} W)",
-            $"Battery now: {_battery.Read()}",
-            "BatteryStatus (WMI):", BatteryReader.RawDump(),
-            "Sensors:", _hardware.Dump(),
-            $"Learned base load: {(_estimator.BaseW is double b ? b.ToString("0.0") + " W" : "none")} from {_estimator.LearnedSamples} samples");
-    }
+    public string Diagnostics() => string.Join(Environment.NewLine,
+        $"Power Meter {typeof(Engine).Assembly.GetName().Version}",
+        $"CPU: {CpuName}  (assumed sustained power {CpuProfile.Tdp(CpuName)} W)",
+        _sensors.Diagnostics(),
+        $"Hardware counters: {HardwareStatus}",
+        $"Learned base load: {(_estimator.BaseW is double b ? b.ToString("0.0") + " W" : "none")} from {_estimator.LearnedSamples} samples");
 
     private void Loop()
     {
@@ -169,10 +162,10 @@ public sealed class Engine : IDisposable
 
     private void Step(double seconds)
     {
-        double? util = _load.Read();
-        var hw = _hardware.Read();
-        var bat = _battery.Read();
-        var programs = _programs.Read();
+        double? util = _sensors.ReadCpuLoadPct();
+        var hw = _sensors.ReadHardware();
+        var bat = _sensors.ReadBattery();
+        var programs = _sensors.ReadPrograms();
 
         var frame = new SensorFrame(util ?? 0, hw.CpuPackageW, hw.GpuW, hw.GpuUtilPct,
                                     OnBattery: !bat.OnMains, DischargeW: bat.DischargeW, ChargeW: bat.ChargeW);
@@ -282,7 +275,7 @@ public sealed class Engine : IDisposable
         if (alert is not null) Raise(alert);
     }
 
-    private Dictionary<string, double> AttributeToPrograms(long nowMs, double seconds, double cpuW, double gpuW, Programs.Frame programs)
+    private Dictionary<string, double> AttributeToPrograms(long nowMs, double seconds, double cpuW, double gpuW, ProgramFrame programs)
     {
         _gpuFloorW = Math.Min(gpuW, _gpuFloorW + 0.002);
         double cpuDynamicWh = Math.Max(0, cpuW - _options.CpuIdleW) * seconds / 3600.0;
@@ -333,7 +326,7 @@ public sealed class Engine : IDisposable
         _thread.Join(3000);
         Save("estimator", new EstimatorState(_estimator.BaseW, _estimator.LearnedSamples));
         _db.Dispose();
-        _hardware.Dispose();
+        _sensors.Dispose();
     }
 
     private sealed record EstimatorState(double? BaseW, int Samples);

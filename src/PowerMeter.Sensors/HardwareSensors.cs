@@ -1,9 +1,9 @@
+using PowerMeter.Core.Sensing;
 using System.Text;
 using LibreHardwareMonitor.Hardware;
 
 namespace PowerMeter.Sensors;
 
-public readonly record struct HardwareReading(double? CpuPackageW, double? GpuW, double GpuUtilPct);
 
 /// <summary>
 /// CPU package and discrete GPU power through LibreHardwareMonitor. If its driver cannot load,

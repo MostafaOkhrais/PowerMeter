@@ -376,7 +376,7 @@ const views = {
             <div class="switch"><div>إشعارات<small>ميزانية وسحب عالي، وبدون إزعاج بساعات الهدوء</small></div><input id="s-notif" type="checkbox" role="switch" ${s.notifications ? "checked" : ""}></div>
             <div class="group"><b>تنبيهات ذكية</b><small>بتتعلّم من عادات استخدامك. أول 3 أيام بتجمع بيانات وبس، وكل نوع بيصير يستنى أكثر لما يتكرر.</small></div>
             ${KINDS.map(([k, title, hint]) => `<div class="switch"><div>${title}<small>${hint}</small></div><input id="s-k-${k}" type="checkbox" role="switch" ${(s.muted || "").split(",").includes(k) ? "" : "checked"}></div>`).join("")}
-            <div class="switch"><div>ويدجت عالسطح<small>نافذة صغيرة بتعرض السحب الحالي</small></div><input id="s-widget" type="checkbox" role="switch" ${s.widget ? "checked" : ""}></div>
+            ${state.platform === "linux" ? "" : `<div class="switch"><div>ويدجت عالسطح<small>نافذة صغيرة بتعرض السحب الحالي</small></div><input id="s-widget" type="checkbox" role="switch" ${s.widget ? "checked" : ""}></div>`}
             <div class="switch"><div>شغّله مع ويندوز<small>بيفتح تلقائي بعد تسجيل الدخول</small></div><input id="s-auto" type="checkbox" role="switch" ${s.autostart ? "checked" : ""}></div>
             <div class="field"><label for="s-theme">المظهر</label><select id="s-theme">${[["auto", "حسب ويندوز"], ["light", "فاتح"], ["dark", "داكن"]].map(([k, t]) => `<option value="${k}"${s.theme === k ? " selected" : ""}>${t}</option>`).join("")}</select></div>
             <div><button class="btn" type="submit">احفظ</button></div>
@@ -394,7 +394,7 @@ const views = {
             <section class="card"><h2>عن التطبيق</h2>
               <p class="muted small">القراءات تقديرية: قريبة من السحب الفعلي، بس مش قياس معتمد ولا بديل عن عدّاد الكهربا. التطبيق بيقيس اللي بيقدر عليه من جوّا الجهاز، وبيقدّر الباقي.</p>
               <p class="muted small" style="margin-top:8px">مبني على فكرة مشروع PowerMeter الأصلي من designibraheem-bot (رخصة MIT). طوّره مصطفى، والكود مفتوح على GitHub.</p>
-              <p class="faint small" style="margin-top:8px">الإصدار ${esc(state.version)} · المعالج: ${esc(state.hardware.cpu)} · الدرايفر: ${esc(state.hardware.status)}</p>
+              <p class="faint small" style="margin-top:8px">الإصدار ${esc(state.version)} · المعالج: ${esc(state.hardware.cpu)} · الحساسات: ${esc(state.hardware.status)}</p>
             </section>
           </div>
         </div>`;
@@ -446,7 +446,7 @@ async function save(e) {
   try {
     const r = await api("/api/settings", { pricePerKwh: +v("s-price"), currency: v("s-cur"), dailyBudget: +v("s-day"), monthlyBudget: +v("s-month"),
       highWatts: +v("s-high"), quietFromHour: +v("s-qf"), quietToHour: +v("s-qt"), notifications: $("#s-notif").checked,
-      muted: KINDS.filter(([k]) => !$("#s-k-" + k).checked).map(([k]) => k).join(","), widget: $("#s-widget").checked, autostart: $("#s-auto").checked, theme: v("s-theme") });
+      muted: KINDS.filter(([k]) => !$("#s-k-" + k).checked).map(([k]) => k).join(","), widget: $("#s-widget") ? $("#s-widget").checked : false, autostart: $("#s-auto").checked, theme: v("s-theme") });
     state.settings = r.settings; applyTheme(); toast("انحفظت الإعدادات");
   } catch { toast("ما انحفظت، تأكد من القيم"); }
 }

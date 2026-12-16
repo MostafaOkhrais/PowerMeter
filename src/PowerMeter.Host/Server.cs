@@ -6,7 +6,9 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using PowerMeter.Core.Measurement;
 
-namespace PowerMeter.App;
+namespace PowerMeter.Host;
+
+public sealed record ServerOptions(int PreferredPort = 0, string Platform = "windows", Action? Quit = null);
 
 /// <summary>Serves the interface and its JSON API to the window on this computer only.</summary>
 public sealed class Server : IDisposable
@@ -23,15 +25,18 @@ public sealed class Server : IDisposable
     private readonly Thread _thread;
     private (long At, Core.Storage.Bucket Day, Core.Storage.Bucket Month) _totals;
 
-    public Server(Engine engine)
+    private readonly ServerOptions _options;
+
+    public Server(Engine engine, ServerOptions? options = null)
     {
         _engine = engine;
+        _options = options ?? new ServerOptions();
         var assembly = Assembly.GetExecutingAssembly();
         foreach (var name in assembly.GetManifestResourceNames())
             if (name.StartsWith("web/", StringComparison.OrdinalIgnoreCase) || name.StartsWith("web\\", StringComparison.OrdinalIgnoreCase))
                 _assets[name.Replace('\\', '/')[4..]] = name;
 
-        int port = FreePort();
+        int port = FreePort(_options.PreferredPort);
         BaseUrl = $"http://127.0.0.1:{port}";
         _listener.Prefixes.Add(BaseUrl + "/");
         _listener.Start();
@@ -41,13 +46,21 @@ public sealed class Server : IDisposable
 
     public string BaseUrl { get; }
 
-    private static int FreePort()
+    private static int FreePort(int preferred)
     {
-        var probe = new TcpListener(IPAddress.Loopback, 0);
-        probe.Start();
-        int port = ((IPEndPoint)probe.LocalEndpoint).Port;
-        probe.Stop();
-        return port;
+        foreach (int candidate in preferred > 0 ? new[] { preferred, 0 } : new[] { 0 })
+        {
+            try
+            {
+                var probe = new TcpListener(IPAddress.Loopback, candidate);
+                probe.Start();
+                int port = ((IPEndPoint)probe.LocalEndpoint).Port;
+                probe.Stop();
+                return port;
+            }
+            catch (SocketException) { }
+        }
+        throw new InvalidOperationException("no free port");
     }
 
     private void Serve()
@@ -149,6 +162,10 @@ public sealed class Server : IDisposable
                 { Reply(c, 400, "text/plain", "bad reading"); return; }
                 Json(c, new { calibration = CalibrationJson() });
                 return;
+            case "/api/quit":
+                Json(c, new { ok = true });
+                _options.Quit?.Invoke();
+                return;
             case "/api/settings":
                 try { Json(c, new { settings = _engine.UpdateSettings(body) }); }
                 catch (Exception e) when (e is JsonException or InvalidOperationException or FormatException)
@@ -182,6 +199,7 @@ public sealed class Server : IDisposable
         return new
         {
             version = typeof(Server).Assembly.GetName().Version?.ToString(3) ?? "2.0.0",
+            platform = _options.Platform,
             now = s is null ? null : new
             {
                 watts = s.Reading.Watts, error = s.Reading.ErrorWatts,

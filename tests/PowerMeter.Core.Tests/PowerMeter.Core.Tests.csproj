@@ -10,5 +10,6 @@
   <ItemGroup>
     <Using Include="Xunit" />
     <ProjectReference Include="..\..\src\PowerMeter.Core\PowerMeter.Core.csproj" />
+    <ProjectReference Include="..\..\src\PowerMeter.Sensors.Linux\PowerMeter.Sensors.Linux.csproj" />
   </ItemGroup>
 </Project>

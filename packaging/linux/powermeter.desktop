@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Power Meter
+Name[ar]=عدّاد الكهرباء
+Comment=Laptop power draw, cost and per-program energy
+Exec=powermeter
+Icon=powermeter
+Categories=Utility;System;Monitor;
+Terminal=false
+StartupWMClass=PowerMeter

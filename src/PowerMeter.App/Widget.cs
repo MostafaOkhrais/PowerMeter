@@ -1,6 +1,7 @@
 using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
 using PowerMeter.Core;
+using PowerMeter.Host;
 using PowerMeter.Core.Measurement;
 
 namespace PowerMeter.App;

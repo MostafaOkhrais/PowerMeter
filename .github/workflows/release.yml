@@ -46,3 +46,21 @@ jobs:
           exit $LASTEXITCODE
         env:
           GH_TOKEN: ${{ github.token }}
+
+  linux:
+    needs: windows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Build and package
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          dotnet publish src/PowerMeter.Linux -c Release -o publish-linux -p:Version="$version"
+          packaging/linux/build-packages.sh "$version"
+      - name: Upload to the release
+        run: gh release upload "$GITHUB_REF_NAME" dist/*.tar.gz dist/*.deb --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}

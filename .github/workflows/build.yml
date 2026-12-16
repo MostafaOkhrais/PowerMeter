@@ -29,3 +29,31 @@ jobs:
         with:
           name: PowerMeter-installer
           path: dist/PowerMeter-Setup.exe
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet publish src/PowerMeter.Linux -c Release -o publish-linux
+      - name: Smoke test
+        run: |
+          export HOME="$RUNNER_TEMP/home"; mkdir -p "$HOME"
+          chmod +x publish-linux/powermeter
+          publish-linux/powermeter --version
+          publish-linux/powermeter --background &
+          sleep 8
+          curl -sf http://127.0.0.1:47831/ | grep -q "<title>"
+          curl -sf http://127.0.0.1:47831/api/state | tee state.json
+          grep -q '"platform":"linux"' state.json
+          grep -q '"now":{' state.json
+          publish-linux/powermeter --quit
+      - run: packaging/linux/build-packages.sh 2.0.0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PowerMeter-linux
+          path: |
+            dist/*.tar.gz
+            dist/*.deb

@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "src", "PowerMeter.App", "Web");
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "src", "PowerMeter.Host", "Web");
 const port = Number(process.argv[2] || 5180);
 const source = process.argv[3] || "counter";
 const types = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".woff2": "font/woff2" };
@@ -29,6 +29,7 @@ function snapshot() {
   const t = Date.now(), w = watts(t), cpu = Math.max(2, w * 0.42), gpu = Math.max(0, w * 0.16);
   return {
     version: "2.0.0",
+    platform: process.env.PLATFORM || "windows",
     now: { watts: w, error: err, source, raw: w - 1.7, cpuW: cpu, gpuW: gpu, cpuUtil: 38, baseW: source === "model" ? null : 8.4, learned: 240, onBattery: source === "battery", batteryPct: 82, fg: "chrome" },
     today: { wh: 142.6, avgW: 31.2, peakW: 88.4 },
     month: { wh: 2410.2, avgW: 28, peakW: 96 },

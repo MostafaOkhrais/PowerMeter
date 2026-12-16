@@ -1,4 +1,6 @@
+using PowerMeter.Host;
 using System.Globalization;
+using PowerMeter.Sensors;
 
 namespace PowerMeter.App;
 
@@ -29,7 +31,7 @@ internal static class Program
 
         try
         {
-            var engine = new Engine(DataDir);
+            var engine = new Engine(DataDir, new WindowsSensors());
             var server = new Server(engine);
             Application.Run(new Shell(engine, server, showSignal, args.Contains("--background")));
             return 0;

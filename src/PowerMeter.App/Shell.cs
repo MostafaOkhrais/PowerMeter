@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json.Nodes;
 using PowerMeter.Core;
+using PowerMeter.Host;
 
 namespace PowerMeter.App;
 

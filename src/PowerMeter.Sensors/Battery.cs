@@ -1,10 +1,8 @@
 using System.Management;
+using PowerMeter.Core.Sensing;
 using System.Runtime.InteropServices;
 
 namespace PowerMeter.Sensors;
-
-public readonly record struct BatteryState(bool Present, bool OnMains, bool Charging, bool Discharging,
-                                           double? DischargeW, double? ChargeW, int? Percent);
 
 public sealed class BatteryReader
 {

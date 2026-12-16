@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using PowerMeter.Core.Sensing;
 
 namespace PowerMeter.Sensors;
 
@@ -15,9 +16,7 @@ public sealed class Programs
     private DateTime _gpuRefreshed = DateTime.MinValue;
     private bool _gpuUnavailable;
 
-    public sealed record Frame(Dictionary<string, double> CpuSeconds, Dictionary<string, double> GpuUtil, string? Foreground);
-
-    public Frame Read()
+    public ProgramFrame Read()
     {
         var cpu = new Dictionary<string, double>();
         var now = new Dictionary<int, (string, double)>();
@@ -39,7 +38,7 @@ public sealed class Programs
         }
         _cpuPrev = now;
         cpu.Remove("Idle");
-        return new Frame(cpu, ReadGpu(), Foreground());
+        return new ProgramFrame(cpu, ReadGpu(), Foreground());
     }
 
     private Dictionary<string, double> ReadGpu()
