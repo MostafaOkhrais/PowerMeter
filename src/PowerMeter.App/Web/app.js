@@ -39,55 +39,90 @@ function toast(text) {
   setTimeout(() => t.remove(), 2600);
 }
 
-/* ---------- dial ---------- */
-const DIAL = { start: 150, sweep: 240, cx: 150, cy: 150, r: 108 };
-const pt = (deg, r) => { const a = deg * Math.PI / 180; return [DIAL.cx + r * Math.cos(a), DIAL.cy + r * Math.sin(a)]; };
-const arc = (d0, d1, r) => {
-  const [x0, y0] = pt(d0, r), [x1, y1] = pt(d1, r);
-  return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${d1 - d0 > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
-};
-const THRESHOLDS = [30, 60, 100, 150, 250, 400, 700];
-let dialMax = 0;
+/* ---------- the meter plate: a spinning disc and a roll counter, like the old street meters ---------- */
+const THRESHOLDS = [40, 60, 100, 160, 240, 400, 720];
+let rulerMax = 0;
 const pickMax = w => {
   const need = THRESHOLDS.find(t => w * 1.12 <= t) ?? 1000;
-  if (!dialMax || need > dialMax) return need;
-  const lower = THRESHOLDS.filter(t => t < dialMax).pop();
-  return lower && w * 1.12 < lower * 0.8 ? lower : dialMax;
+  if (!rulerMax || need > rulerMax) return need;
+  const lower = THRESHOLDS.filter(t => t < rulerMax).pop();
+  return lower && w * 1.12 < lower * 0.8 ? lower : rulerMax;
 };
 
-function dialSkeleton() {
-  const len = DIAL.r * DIAL.sweep * Math.PI / 180;
-  return `<svg viewBox="0 0 300 250" role="img" aria-label="عدّاد السحب الحالي">
-    <path class="track" d="${arc(DIAL.start, DIAL.start + DIAL.sweep, DIAL.r)}"/>
-    <path class="fill" id="d-fill" d="${arc(DIAL.start, DIAL.start + DIAL.sweep, DIAL.r)}" stroke-dasharray="0 ${len}"/>
-    <path class="band" id="d-band" d=""/>
-    <g id="d-ticks"></g>
-    <g class="needle" id="d-needle"><line x1="150" y1="150" x2="150" y2="68"/></g>
-    <circle class="hub" cx="150" cy="150" r="9"/><circle class="hub2" cx="150" cy="150" r="3.5"/>
-    <text class="read" id="d-read" x="150" y="214">--</text>
-    <text class="unit" x="150" y="236">واط</text>
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const WH_PER_TURN = 0.1;          // the disc makes one turn for every 0.1 Wh, so faster draw spins it faster
+let discAngle = 0, discW = 0, discTarget = 0, discLast = 0, discRunning = false;
+
+function spin(t) {
+  const disc = $("#disc");
+  if (!disc) { discRunning = false; return; }
+  const dt = Math.min(0.25, (t - discLast) / 1000); discLast = t;
+  discW += (discTarget - discW) * Math.min(1, dt * 1.8);
+  discAngle = (discAngle + discW / (WH_PER_TURN * 3600) * 360 * dt) % 360;
+  disc.setAttribute("transform", `rotate(${discAngle.toFixed(2)} 70 70)`);
+  requestAnimationFrame(spin);
+}
+function startDisc() {
+  if (REDUCED || discRunning) return;
+  discRunning = true; discLast = performance.now(); requestAnimationFrame(spin);
+}
+
+function discSvg() {
+  const slots = Array.from({ length: 12 }, (_, i) => `<rect x="68.6" y="22" width="2.8" height="10" rx="1.2" transform="rotate(${i * 30} 70 70)"/>`).join("");
+  return `<svg viewBox="0 0 140 140" role="img" aria-label="قرص العدّاد، بيلف أسرع كل ما زاد السحب">
+    <defs>
+      <radialGradient id="metal" cx="42%" cy="36%" r="75%"><stop offset="0" stop-color="#F2F5F7"/><stop offset=".6" stop-color="#C3CBD2"/><stop offset="1" stop-color="#97A2AC"/></radialGradient>
+      <linearGradient id="glare" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".42" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    </defs>
+    <circle cx="70" cy="70" r="67" fill="#0B1218"/>
+    <g id="disc">
+      <circle cx="70" cy="70" r="58" fill="url(#metal)"/>
+      <circle cx="70" cy="70" r="46" fill="none" stroke="#8793A0" stroke-width=".8" opacity=".7"/>
+      <circle cx="70" cy="70" r="30" fill="none" stroke="#8793A0" stroke-width=".8" opacity=".5"/>
+      <g fill="#6F7B87" opacity=".55">${slots}</g>
+      <rect x="66.4" y="12.5" width="7.2" height="17" rx="1" fill="#D8412C"/>
+      <circle cx="70" cy="70" r="5" fill="#59646F"/>
+    </g>
+    <circle cx="70" cy="70" r="67" fill="url(#glare)"/>
+    <circle cx="70" cy="70" r="66" fill="none" stroke="#2B3A47" stroke-width="2"/>
   </svg>`;
 }
 
-function updateDial(w, err) {
-  const max = pickMax(w + err);
-  const len = DIAL.r * DIAL.sweep * Math.PI / 180;
-  const frac = v => Math.min(1, Math.max(0, v / max));
-  if (max !== dialMax) {
-    dialMax = max;
-    let t = "";
-    for (let i = 0; i <= 5; i++) {
-      const v = max * i / 5, d = DIAL.start + DIAL.sweep * i / 5;
-      const [x0, y0] = pt(d, DIAL.r + 11), [x1, y1] = pt(d, DIAL.r + 17), [lx, ly] = pt(d, DIAL.r + 31);
-      t += `<line class="tick" x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}"/><text class="lab" x="${lx}" y="${ly + 4}">${Math.round(v)}</text>`;
-    }
-    $("#d-ticks").innerHTML = t;
+const digitColumn = () => `<span class="dg"><span class="strip">${[0,1,2,3,4,5,6,7,8,9].map(d => `<b>${d}</b>`).join("")}</span></span>`;
+
+function plateSkeleton() {
+  return `<section class="plate" aria-label="عدّاد السحب الحالي">
+    <i class="screw a"></i><i class="screw b"></i><i class="screw c"></i><i class="screw d"></i>
+    <header><b>عدّاد كهرباء</b><span>Power Meter</span></header>
+    <div class="plate-main">
+      <div class="readout">
+        <div class="watts"><span class="num" id="d-read">--</span><small>واط</small></div>
+        <div class="ruler"><div id="r-band"></div><div id="r-mark"></div></div>
+        <div class="r-labs num" id="r-labs"></div>
+        <div class="plate-meta"><span class="pill" id="src"><i></i><span></span></span><span id="err"></span></div>
+      </div>
+      <div class="disc-win">${discSvg()}</div>
+    </div>
+    <footer>
+      <div class="glass num">${digitColumn().repeat(5)}</div>
+      <span class="cap">كيلوواط ساعة هالشهر<br><small>آخر خانة (الحمرا) = عُشر</small></span>
+    </footer>
+  </section>`;
+}
+
+function updatePlate(n, monthWh) {
+  const max = pickMax(n.watts + n.error), pct = v => `${Math.min(100, Math.max(0, v / max * 100)).toFixed(2)}%`;
+  if (max !== rulerMax) {
+    rulerMax = max;
+    $("#r-labs").innerHTML = [0, 1, 2, 3, 4].map(i => `<span>${Math.round(max * i / 4)}</span>`).join("");
   }
-  $("#d-fill").setAttribute("stroke-dasharray", `${len * frac(w)} ${len}`);
-  const a = DIAL.start + DIAL.sweep * frac(Math.max(0, w - err)), b = DIAL.start + DIAL.sweep * frac(w + err);
-  $("#d-band").setAttribute("d", b - a > 0.4 ? arc(a, b, DIAL.r - 18) : "");
-  $("#d-needle").style.transform = `rotate(${DIAL.start + DIAL.sweep * frac(w) - 270}deg)`;
-  $("#d-read").textContent = num(w, w < 100 ? 1 : 0);
+  const lo = Math.max(0, n.watts - n.error), hi = n.watts + n.error;
+  const band = $("#r-band"); band.style.left = pct(lo); band.style.width = `calc(${pct(hi)} - ${pct(lo)})`;
+  $("#r-mark").style.left = pct(n.watts);
+  $("#d-read").textContent = num(n.watts, n.watts < 100 ? 1 : 0);
+  discTarget = n.watts; if (!discRunning) { discW = n.watts; startDisc(); }
+  const tenths = String(Math.min(99999, Math.floor(monthWh / 100))).padStart(5, "0");
+  document.querySelectorAll(".glass .strip").forEach((s, i) => { s.style.transform = `translateY(calc(${-tenths[i]} * 1.2em))`; });
 }
 
 /* ---------- charts ---------- */
@@ -166,11 +201,7 @@ const views = {
       main.innerHTML = `
         <h1>هلأ</h1><p class="lede" id="status"></p>
         <div class="grid cols-2">
-          <section class="card dial" aria-live="off">
-            ${dialSkeleton()}
-            <div class="dial-meta"><span class="pill" id="src"><i></i><span></span></span><span id="err"></span>
-              <span class="key"><s></s>مجال الخطأ</span></div>
-          </section>
+          ${plateSkeleton()}
           <div class="stack">
             <section class="card tight"><h2>اليوم</h2><div class="big" id="today-cost"></div><div id="today-kv"></div></section>
             <section class="card tight"><h2>هالشهر</h2><div class="big" id="month-cost"></div></section>
@@ -182,7 +213,7 @@ const views = {
           <section class="card"><h2>من وين جاي السحب</h2><div class="split" id="split"></div><div class="legend" id="legend"></div></section>
           <section class="card"><h2>قديش القراءة دقيقة؟</h2><div id="accuracy"></div></section>
         </div>`;
-      dialMax = 0;
+      rulerMax = 0;
       views.now.refresh();
       timer10 = setInterval(views.now.refresh, 10000);
     },
@@ -196,7 +227,7 @@ const views = {
       const n = s.now, [cls, text] = SOURCES[n.source];
       $("#status").textContent = n.onBattery ? "الجهاز على البطارية، والقراءة مقاسة منها مباشرة."
         : "الجهاز على الشاحن. السحب من الكهرباء بيتقدّر كل ثانيتين.";
-      updateDial(n.watts, n.error);
+      updatePlate(n, s.month.wh);
       $("#src").className = `pill ${cls}`; $("#src span").textContent = text;
       $("#err").innerHTML = `± ${N(n.error)} واط`;
       $("#today-cost").innerHTML = `${N(money(s.today.wh), 2)} <small>${cur()}</small>`;
