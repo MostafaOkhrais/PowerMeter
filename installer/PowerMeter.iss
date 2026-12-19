@@ -34,7 +34,7 @@ Name: "{autoprograms}\Power Meter"; Filename: "{app}\PowerMeter.exe"
 Name: "{autodesktop}\Power Meter"; Filename: "{app}\PowerMeter.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\PowerMeter.exe"; Description: "Start Power Meter"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\PowerMeter.exe"; Description: "Start Power Meter"; Flags: nowait postinstall skipifsilent shellexec
 
 [UninstallRun]
 Filename: "schtasks.exe"; Parameters: "/Delete /TN PowerMeter /F"; Flags: runhidden; RunOnceId: "RemoveAutostart"
