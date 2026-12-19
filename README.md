@@ -82,7 +82,7 @@ The interface can be developed without either platform: `node tools/dev-server.m
 
 Built on the idea of [PowerMeter](https://github.com/designibraheem-bot/PowerMeter) by designibraheem-bot (MIT). This version is a ground-up rewrite in C# by Mostafa for Thamara, with a new measurement model, storage layer and interface. Windows CPU and GPU counters come from [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor). Fonts are Plus Jakarta Sans, IBM Plex Sans Arabic and IBM Plex Mono, all under the SIL Open Font License.
 
-Made by [Thamara](https://thamara.tech), a Palestinian digital engineering studio. Built to Yield.
+Made by [Thamara](https://thamara.tech), a Palestinian digital engineering studio. Built to Yield. [Instagram](https://www.instagram.com/thamara_tech)
 
 Developer: Mostafa Okhrais, [GitHub](https://github.com/MostafaOkhrais) · [Instagram](https://www.instagram.com/mu_2006q)
 
