@@ -104,7 +104,7 @@ public sealed class Server : IDisposable
         catch (Exception e) when (e is not OutOfMemoryException)
         {
             try { Reply(c, 500, "text/plain", "error"); } catch { }
-            System.Diagnostics.Trace.WriteLine("request failed: " + e);
+            Log.Error("request " + c.Request.Url?.AbsolutePath, e);
         }
     }
 

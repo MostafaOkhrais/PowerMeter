@@ -29,7 +29,16 @@ public sealed class Engine : IDisposable
     {
         PropertyNameCaseInsensitive = true,
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        Converters = { new FiniteDouble() },
     };
+
+    /// <summary>JSON has no NaN or infinity; a sensor that produces one must not take the whole interface down.</summary>
+    private sealed class FiniteDouble : System.Text.Json.Serialization.JsonConverter<double>
+    {
+        public override double Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) => reader.GetDouble();
+        public override void Write(Utf8JsonWriter writer, double value, JsonSerializerOptions options) =>
+            writer.WriteNumberValue(double.IsFinite(value) ? value : 0);
+    }
 
     private readonly Database _db;
     private readonly ISensorSuite _sensors;
@@ -61,6 +70,7 @@ public sealed class Engine : IDisposable
     {
         _sensors = sensors;
         Directory.CreateDirectory(dataDir);
+        Log.Init(dataDir);
         _db = new Database(Path.Combine(dataDir, "powermeter.db"));
 
         double tdp = CpuProfile.Tdp(sensors.CpuName);
@@ -143,7 +153,10 @@ public sealed class Engine : IDisposable
         $"CPU: {CpuName}  (assumed sustained power {CpuProfile.Tdp(CpuName)} W)",
         _sensors.Diagnostics(),
         $"Hardware counters: {HardwareStatus}",
-        $"Learned base load: {(_estimator.BaseW is double b ? b.ToString("0.0") + " W" : "none")} from {_estimator.LearnedSamples} samples");
+        $"Learned base load: {(_estimator.BaseW is double b ? b.ToString("0.0") + " W" : "none")} from {_estimator.LearnedSamples} samples",
+        "",
+        "Recent errors:",
+        Log.Tail());
 
     private void Loop()
     {
@@ -156,7 +169,7 @@ public sealed class Engine : IDisposable
             double seconds = (now - last) / 1000.0;
             last = now;
             try { Step(seconds); }
-            catch (Exception e) when (e is not OutOfMemoryException) { Trace.WriteLine("tick failed: " + e); }
+            catch (Exception e) when (e is not OutOfMemoryException) { Log.Error("sampler", e); }
         }
     }
 
@@ -232,7 +245,7 @@ public sealed class Engine : IDisposable
             Save("insight.throttle", _throttle.Entries);
             foreach (var alert in found) Raise(alert);
         }
-        catch (Exception e) when (e is not OutOfMemoryException) { Trace.WriteLine("insights failed: " + e); }
+        catch (Exception e) when (e is not OutOfMemoryException) { Log.Error("insights", e); }
     }
 
     private void RebuildModels(long nowMs)
