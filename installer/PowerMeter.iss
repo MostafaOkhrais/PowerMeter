@@ -4,10 +4,10 @@
 
 [Setup]
 AppId={{B7E1B0C4-3C0B-4F52-9A58-6A3B2D5C7E11}
-AppName=Power Meter
+AppName=Power Meter by Thamara
 AppVersion={#AppVersion}
-AppPublisher=Mostafa Okhrais
-AppPublisherURL=https://github.com/MostafaOkhrais/PowerMeter
+AppPublisher=Thamara
+AppPublisherURL=https://thamara.tech
 DefaultDirName={autopf}\PowerMeter
 DefaultGroupName=Power Meter
 DisableProgramGroupPage=yes

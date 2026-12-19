@@ -39,52 +39,28 @@ function toast(text) {
   setTimeout(() => t.remove(), 2600);
 }
 
-/* the meter plate: a spinning disc and a roll counter, like the old street meters */
+/* the bowl: Thamara's mark used as a gauge. The arc fills with the draw, the three fruits ripen as it climbs */
 const THRESHOLDS = [40, 60, 100, 160, 240, 400, 720];
-let rulerMax = 0;
+let scaleMax = 0;
 const pickMax = w => {
   const need = THRESHOLDS.find(t => w * 1.12 <= t) ?? 1000;
-  if (!rulerMax || need > rulerMax) return need;
-  const lower = THRESHOLDS.filter(t => t < rulerMax).pop();
-  return lower && w * 1.12 < lower * 0.8 ? lower : rulerMax;
+  if (!scaleMax || need > scaleMax) return need;
+  const lower = THRESHOLDS.filter(t => t < scaleMax).pop();
+  return lower && w * 1.12 < lower * 0.8 ? lower : scaleMax;
 };
+const ARC = "M28 180A142 142 0 0 0 312 180";
+const MARK = `<svg viewBox="0 0 340 340" aria-hidden="true"><rect width="340" height="340" rx="74" fill="#143326" stroke="rgba(247,245,240,.12)" stroke-width="4"/><g transform="translate(74 74) scale(.56)"><path d="M0 180A170 170 0 0 0 340 180L284 180A114 114 0 0 1 56 180Z" fill="#F7F5F0"/><circle cx="113" cy="140" r="41" fill="#F7F5F0"/><circle cx="227" cy="140" r="41" fill="#F7F5F0"/><circle cx="170" cy="41.3" r="41" fill="#E37850"/></g></svg>`;
 
-const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const WH_PER_TURN = 0.1;          // the disc makes one turn for every 0.1 Wh, so faster draw spins it faster
-let discAngle = 0, discW = 0, discTarget = 0, discLast = 0, discRunning = false;
-
-function spin(t) {
-  const disc = $("#disc");
-  if (!disc) { discRunning = false; return; }
-  const dt = Math.min(0.25, (t - discLast) / 1000); discLast = t;
-  discW += (discTarget - discW) * Math.min(1, dt * 1.8);
-  discAngle = (discAngle + discW / (WH_PER_TURN * 3600) * 360 * dt) % 360;
-  disc.setAttribute("transform", `rotate(${discAngle.toFixed(2)} 70 70)`);
-  requestAnimationFrame(spin);
-}
-function startDisc() {
-  if (REDUCED || discRunning) return;
-  discRunning = true; discLast = performance.now(); requestAnimationFrame(spin);
-}
-
-function discSvg() {
-  const slots = Array.from({ length: 12 }, (_, i) => `<rect x="68.6" y="22" width="2.8" height="10" rx="1.2" transform="rotate(${i * 30} 70 70)"/>`).join("");
-  return `<svg viewBox="0 0 140 140" role="img" aria-label="قرص العدّاد، بيلف أسرع كل ما زاد السحب">
-    <defs>
-      <radialGradient id="metal" cx="42%" cy="36%" r="75%"><stop offset="0" stop-color="#F2F5F7"/><stop offset=".6" stop-color="#C3CBD2"/><stop offset="1" stop-color="#97A2AC"/></radialGradient>
-      <linearGradient id="glare" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".42" stop-color="#fff" stop-opacity="0"/></linearGradient>
-    </defs>
-    <circle cx="70" cy="70" r="67" fill="#0B1218"/>
-    <g id="disc">
-      <circle cx="70" cy="70" r="58" fill="url(#metal)"/>
-      <circle cx="70" cy="70" r="46" fill="none" stroke="#8793A0" stroke-width=".8" opacity=".7"/>
-      <circle cx="70" cy="70" r="30" fill="none" stroke="#8793A0" stroke-width=".8" opacity=".5"/>
-      <g fill="#6F7B87" opacity=".55">${slots}</g>
-      <rect x="66.4" y="12.5" width="7.2" height="17" rx="1" fill="#D8412C"/>
-      <circle cx="70" cy="70" r="5" fill="#59646F"/>
-    </g>
-    <circle cx="70" cy="70" r="67" fill="url(#glare)"/>
-    <circle cx="70" cy="70" r="66" fill="none" stroke="#2B3A47" stroke-width="2"/>
+function bowlSvg() {
+  return `<svg class="bowl" viewBox="0 0 340 352" role="img" aria-label="الوعاء: بيمتلي كل ما زاد السحب">
+    <path class="track" d="${ARC}" pathLength="100"/>
+    <path class="fill" id="b-fill" d="${ARC}" pathLength="100" stroke-dasharray="0 100"/>
+    <path class="band" id="b-band" d="${ARC}" pathLength="100" stroke-dasharray="0 100" transform="translate(0 0)"/>
+    <circle class="fruit" id="f1" cx="113" cy="140" r="41"/>
+    <circle class="fruit" id="f2" cx="227" cy="140" r="41"/>
+    <circle class="fruit top" id="f3" cx="170" cy="41.3" r="41"/>
+    <text id="b-min" x="84" y="206" text-anchor="middle">0</text>
+    <text id="b-max" x="256" y="206" text-anchor="middle"></text>
   </svg>`;
 }
 
@@ -92,37 +68,37 @@ const digitColumn = () => `<span class="dg"><span class="strip">${[0,1,2,3,4,5,6
 
 function plateSkeleton() {
   return `<section class="plate" aria-label="عدّاد السحب الحالي">
-    <i class="screw a"></i><i class="screw b"></i><i class="screw c"></i><i class="screw d"></i>
-    <header><b>عدّاد كهرباء</b><span>Power Meter</span></header>
+    <header>${MARK}<div><b>عدّاد كهرباء</b><span>Power Meter by Thamara</span></div></header>
     <div class="plate-main">
       <div class="readout">
         <div class="watts"><span class="num" id="d-read">--</span><small>واط</small></div>
-        <div class="ruler"><div id="r-band"></div><div id="r-mark"></div></div>
-        <div class="r-labs num" id="r-labs"></div>
         <div class="plate-meta"><span class="pill" id="src"><i></i><span></span></span><span id="err"></span></div>
       </div>
-      <div class="disc-win">${discSvg()}</div>
+      ${bowlSvg()}
     </div>
+    <div class="edge" aria-hidden="true"></div>
     <footer>
       <div class="glass num">${digitColumn().repeat(5)}</div>
-      <span class="cap">كيلوواط ساعة هالشهر<br><small>آخر خانة (الحمرا) = عُشر</small></span>
+      <span class="cap">كيلوواط ساعة هالشهر<br><small>آخر خانة (البرتقالية) = عُشر</small></span>
     </footer>
   </section>`;
 }
 
 function updatePlate(n, monthWh) {
-  const max = pickMax(n.watts + n.error), pct = v => `${Math.min(100, Math.max(0, v / max * 100)).toFixed(2)}%`;
-  if (max !== rulerMax) {
-    rulerMax = max;
-    $("#r-labs").innerHTML = [0, 1, 2, 3, 4].map(i => `<span>${Math.round(max * i / 4)}</span>`).join("");
-  }
-  const lo = Math.max(0, n.watts - n.error), hi = n.watts + n.error;
-  const band = $("#r-band"); band.style.left = pct(lo); band.style.width = `calc(${pct(hi)} - ${pct(lo)})`;
-  $("#r-mark").style.left = pct(n.watts);
+  const max = pickMax(n.watts + n.error);
+  if (max !== scaleMax) { scaleMax = max; $("#b-max").textContent = max + " W"; }
+  const f = v => Math.min(100, Math.max(0, v / max * 100));
+  const lo = f(n.watts - n.error), hi = f(n.watts + n.error), at = f(n.watts);
+  $("#b-fill").setAttribute("stroke-dasharray", `${at.toFixed(2)} 100`);
+  const band = $("#b-band");
+  band.setAttribute("stroke-dasharray", `${Math.max(0.6, hi - lo).toFixed(2)} 200`);
+  band.setAttribute("stroke-dashoffset", (-lo).toFixed(2));
+  $("#f1").classList.toggle("on", at >= 25);
+  $("#f2").classList.toggle("on", at >= 50);
+  $("#f3").classList.toggle("on", at >= 75);
   $("#d-read").textContent = num(n.watts, n.watts < 100 ? 1 : 0);
-  discTarget = n.watts; if (!discRunning) { discW = n.watts; startDisc(); }
   const tenths = String(Math.min(99999, Math.floor(monthWh / 100))).padStart(5, "0");
-  document.querySelectorAll(".glass .strip").forEach((s, i) => { s.style.transform = `translateY(calc(${-tenths[i]} * 1.2em))`; });
+  document.querySelectorAll(".glass .strip").forEach((s, i) => { s.style.transform = `translateY(calc(${-tenths[i]} * 1.25em))`; });
 }
 
 /* charts */
@@ -229,7 +205,7 @@ const views = {
           <section class="card"><h2>من وين جاي السحب</h2><div class="split" id="split"></div><div class="legend" id="legend"></div></section>
           <section class="card"><h2>قديش القراءة دقيقة؟</h2><div id="accuracy"></div></section>
         </div>`;
-      rulerMax = 0;
+      scaleMax = 0;
       views.now.refresh();
       timer10 = setInterval(views.now.refresh, 10000);
     },
@@ -393,7 +369,7 @@ const views = {
             </section>
             <section class="card"><h2>عن التطبيق</h2>
               <p class="muted small">القراءات تقديرية: قريبة من السحب الفعلي، بس مش قياس معتمد ولا بديل عن عدّاد الكهربا. التطبيق بيقيس اللي بيقدر عليه من جوّا الجهاز، وبيقدّر الباقي.</p>
-              <p class="muted small" style="margin-top:8px">مبني على فكرة مشروع PowerMeter الأصلي من designibraheem-bot (رخصة MIT). طوّره مصطفى، والكود مفتوح على GitHub.</p>
+              <p class="muted small" style="margin-top:8px">مبني على فكرة مشروع PowerMeter الأصلي من designibraheem-bot (رخصة MIT). من ثمرة (thamara.tech)، طوّره مصطفى، والكود مفتوح على GitHub.</p>
               <p class="faint small" style="margin-top:8px">الإصدار ${esc(state.version)} · المعالج: ${esc(state.hardware.cpu)} · الحساسات: ${esc(state.hardware.status)}</p>
             </section>
           </div>

@@ -27,8 +27,8 @@ Version: $version
 Section: utils
 Priority: optional
 Architecture: amd64
-Maintainer: Mostafa Okhrais <MostafaOkhrais@users.noreply.github.com>
-Homepage: https://github.com/MostafaOkhrais/PowerMeter
+Maintainer: Thamara <MostafaOkhrais@users.noreply.github.com>
+Homepage: https://thamara.tech
 Recommends: libnotify-bin, xdg-utils
 Suggests: chromium | google-chrome-stable
 Description: Laptop power meter with cost and per-program energy

@@ -32,7 +32,7 @@ internal sealed class Widget : Form
         ClientSize = new Size(232, 108);
         DoubleBuffered = true;
         Cursor = Cursors.SizeAll;
-        Text = "عدّاد الكهرباء";
+        Text = "عدّاد الكهرباء · ثمرة";
         Location = SavedPosition();
 
         var menu = new ContextMenuStrip { RightToLeft = RightToLeft.Yes };

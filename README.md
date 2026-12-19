@@ -1,10 +1,10 @@
-<p align="center"><img src="packaging/linux/powermeter.png" width="96" alt=""></p>
+<p align="center"><img src="packaging/linux/powermeter.png" width="96" alt="Thamara"></p>
 
-# Power Meter
+# Power Meter by Thamara
 
 How much electricity is your laptop using right now, what does it cost, and which program is responsible?
 
-Power Meter reads the real sensors in your machine, shows the answer on a meter plate modelled on the old street electricity meters, and keeps the history so you can see patterns over weeks. It runs on Windows and Linux.
+Power Meter reads the real sensors in your machine, shows the answer in a bowl that fills as the draw rises (the Thamara mark, used as a gauge), and keeps the history so you can see patterns over weeks. It runs on Windows and Linux.
 
 ![Live reading](docs/img/now.png)
 
@@ -80,9 +80,11 @@ The interface can be developed without either platform: `node tools/dev-server.m
 
 ## Credits
 
-Built on the idea of [PowerMeter](https://github.com/designibraheem-bot/PowerMeter) by designibraheem-bot (MIT). This version is a ground-up rewrite in C# by Mostafa, with a new measurement model, storage layer and interface. Windows CPU and GPU counters come from [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor). Fonts are Noto Kufi Arabic and IBM Plex Sans Arabic, both under the SIL Open Font License.
+Built on the idea of [PowerMeter](https://github.com/designibraheem-bot/PowerMeter) by designibraheem-bot (MIT). This version is a ground-up rewrite in C# by Mostafa for Thamara, with a new measurement model, storage layer and interface. Windows CPU and GPU counters come from [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor). Fonts are Plus Jakarta Sans, IBM Plex Sans Arabic and IBM Plex Mono, all under the SIL Open Font License.
 
-Made by Mostafa: [GitHub](https://github.com/MostafaOkhrais) · [Instagram](https://www.instagram.com/mu_2006q)
+Made by [Thamara](https://thamara.tech), a Palestinian digital engineering studio. Built to Yield.
+
+Developer: Mostafa Okhrais, [GitHub](https://github.com/MostafaOkhrais) · [Instagram](https://www.instagram.com/mu_2006q)
 
 ## License
 

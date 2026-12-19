@@ -40,7 +40,7 @@ internal sealed class Shell : ApplicationContext
         _sessionItem.Click += (_, _) => ToggleSession();
         _widgetItem.Click += (_, _) => _engine.UpdateSettings(new JsonObject { ["widget"] = !_engine.Settings.Widget });
 
-        _tray = new NotifyIcon { Icon = icon, Text = "عدّاد الكهرباء", ContextMenuStrip = menu, Visible = true };
+        _tray = new NotifyIcon { Icon = icon, Text = "عدّاد الكهرباء · ثمرة", ContextMenuStrip = menu, Visible = true };
         _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ShowWindow(); };
 
         _engine.Updated += OnUpdated;

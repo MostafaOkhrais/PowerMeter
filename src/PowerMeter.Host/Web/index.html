@@ -3,15 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>عدّاد الكهرباء</title>
+<title>Power Meter by Thamara</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23143326'/%3E%3Cg transform='translate(13.97 13.44) scale(.1061)'%3E%3Cpath d='M0 180A170 170 0 0 0 340 180L284 180A114 114 0 0 1 56 180Z' fill='%23F7F5F0'/%3E%3Ccircle cx='113' cy='140' r='41' fill='%23F7F5F0'/%3E%3Ccircle cx='227' cy='140' r='41' fill='%23F7F5F0'/%3E%3Ccircle cx='170' cy='41.3' r='41' fill='%23E37850'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
 <div class="shell">
   <nav class="rail" aria-label="الأقسام">
     <div class="brand">
-      <svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#16222C"/><circle cx="17" cy="17" r="10.5" fill="#C9D1D8"/><circle cx="17" cy="17" r="6.5" fill="none" stroke="#8793A0" stroke-width=".8"/><rect x="16" y="6" width="2.4" height="5.2" rx=".6" fill="#D8412C"/><circle cx="17" cy="17" r="1.6" fill="#59646F"/></svg>
-      <div><b>عدّاد الكهرباء</b><span id="ver"></span></div>
+      <svg viewBox="0 0 340 340" aria-hidden="true"><rect width="340" height="340" rx="74" fill="#143326"/><g transform="translate(74 74) scale(.56)"><path d="M0 180A170 170 0 0 0 340 180L284 180A114 114 0 0 1 56 180Z" fill="#F7F5F0"/><circle cx="113" cy="140" r="41" fill="#F7F5F0"/><circle cx="227" cy="140" r="41" fill="#F7F5F0"/><circle cx="170" cy="41.3" r="41" fill="#E37850"/></g></svg>
+      <div><b>عدّاد الكهرباء</b><span>من ثمرة <span id="ver"></span></span></div>
     </div>
     <button data-view="now"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="1.4"/><path d="M12 4.5v3.5"/></svg>هلأ</button>
     <button data-view="apps"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>البرامج</button>
@@ -19,9 +20,9 @@
     <button data-view="sessions"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><path d="M12 9v4l2.5 1.5M9.5 3h5"/></svg>الجلسات</button>
     <button data-view="settings"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>الإعدادات</button>
     <div class="rail-foot">
-      طوّره مصطفى<br>
-      <a href="https://github.com/MostafaOkhrais" target="_blank" rel="noopener">GitHub</a> ·
-      <a href="https://www.instagram.com/mu_2006q" target="_blank" rel="noopener">Instagram</a>
+      <b>ثمرة</b> · شغلنا بثمر<br>
+      <a href="https://thamara.tech" target="_blank" rel="noopener">thamara.tech</a> ·
+      <a href="https://github.com/MostafaOkhrais/PowerMeter" target="_blank" rel="noopener">GitHub</a>
     </div>
   </nav>
   <main id="main" tabindex="-1"></main>

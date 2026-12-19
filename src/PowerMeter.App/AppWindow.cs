@@ -8,7 +8,7 @@ namespace PowerMeter.App;
 /// <summary>The main window: the interface served by <see cref="Server"/> shown through WebView2, or the default browser if WebView2 is missing.</summary>
 internal sealed class AppWindow : Form
 {
-    private readonly WebView2 _web = new() { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(0xE7, 0xEB, 0xEE) };
+    private readonly WebView2 _web = new() { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(0xF3, 0xF0, 0xE8) };
     private readonly string _url;
     private readonly string _dataDir;
     private bool _starting;
@@ -17,7 +17,7 @@ internal sealed class AppWindow : Form
     {
         _url = url;
         _dataDir = dataDir;
-        Text = "عدّاد الكهرباء";
+        Text = "عدّاد الكهرباء · ثمرة";
         Icon = icon;
         ClientSize = new Size(1240, 800);
         MinimumSize = new Size(960, 640);
